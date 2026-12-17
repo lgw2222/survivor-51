@@ -516,6 +516,23 @@ table.wk-grid tr.teamrow td.nm{color:var(--torch)}
 
 .tbadge{display:inline-flex;vertical-align:middle;margin-right:6px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .tbadge svg{display:block}
+
+/* ===== Wrapped ===== */
+.wr-hero{text-align:center;padding:34px 14px 26px;margin-bottom:20px;border-radius:18px;border:1px solid var(--line);background:radial-gradient(120% 140% at 50% 0%,rgba(255,122,51,0.28),rgba(15,33,25,0.9) 62%),var(--night2);}
+.wr-hero-k{letter-spacing:0.35em;font-size:0.78rem;color:var(--ember);font-weight:800;}
+.wr-hero-t{font-family:'Bebas Neue';font-size:clamp(3.2rem,12vw,5.4rem);line-height:0.95;background:linear-gradient(135deg,#ffd27a,var(--torch) 55%,var(--flame-red));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.wr-hero-s{color:var(--sand-dim);font-size:0.9rem;margin-top:6px;}
+.wr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;}
+.wr-award{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.wr-award-t{font-size:0.74rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--ember);}
+.wr-faces{display:flex;justify-content:center;gap:-6px;margin:2px 0;}
+.wr-faces .lb-thumb{border:2px solid var(--night2);margin:0 -4px;}
+.wr-award-n{font-family:'Bebas Neue';font-size:1.7rem;line-height:1.05;}
+.wr-award-s{font-weight:700;color:var(--torch);font-size:0.95rem;}
+.wr-award-sub{font-size:0.74rem;color:var(--sand-dim);line-height:1.35;}
+.wr-stat{text-align:center;}
+.wr-stat-v{font-family:'Bebas Neue';font-size:2.6rem;color:var(--torch);line-height:1;}
+.wr-stat-k{font-size:0.74rem;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;margin:4px 0;}
 </style>
 </head>
 <body>
@@ -537,6 +554,7 @@ table.wk-grid tr.teamrow td.nm{color:var(--torch)}
       <button data-tab="teams">🏝️ Teams</button>
       <button data-tab="scoring">Scoring</button>
       <button data-tab="rankings">Rankings</button>
+      <button data-tab="wrapped">🎁 Wrapped</button>
       <button data-tab="wheel">🎡 Wheel</button>
     </nav>
   </div>
@@ -595,6 +613,11 @@ table.wk-grid tr.teamrow td.nm{color:var(--torch)}
     <div id="rankingsRoot"></div>
   </section>
 
+  <!-- WRAPPED -->
+  <section id="panel-wrapped" class="panel">
+    <div id="wrappedRoot"></div>
+  </section>
+
   <!-- PLAYER WHEEL -->
   <section id="panel-wheel" class="panel">
     <div id="wheelRoot"></div>
@@ -606,7 +629,7 @@ table.wk-grid tr.teamrow td.nm{color:var(--torch)}
 <footer class="note">
   <div class="beach-strip" aria-hidden="true">🥥&nbsp;&nbsp;🗿&nbsp;&nbsp;🐚&nbsp;&nbsp;🎋&nbsp;&nbsp;🐚&nbsp;&nbsp;🗿&nbsp;&nbsp;🥥</div>
   Built for a friends &amp; family Survivor 51 fantasy draft. Bios &amp; photos via official CBS/press cast reveal. Not affiliated with CBS, Paramount, or Survivor.
-  <div style="margin-top:6px;opacity:0.55;font-size:0.68rem;">Build 2026-10-16 14:11 UTC &mdash; if this looks out of date on your phone, hard-refresh or clear your browser cache.</div>
+  <div style="margin-top:6px;opacity:0.55;font-size:0.68rem;">Build 2026-12-17 (final results + Wrapped) &mdash; if this looks out of date on your phone, hard-refresh or clear your browser cache.</div>
 </footer>
 
 <!-- Profile Modal -->
@@ -3513,6 +3536,7 @@ $all('nav.tabs button').forEach(btn=>{
     $('#panel-' + btn.dataset.tab).classList.add('active');
     if(btn.dataset.tab === 'scoring' && typeof renderScoring === 'function') renderScoring();
     if(btn.dataset.tab === 'rankings' && typeof renderRankings === 'function') renderRankings();
+    if(btn.dataset.tab === 'wrapped' && typeof renderWrapped === 'function') renderWrapped();
     if(btn.dataset.tab === 'teams' && typeof renderTeamsTab === 'function') renderTeamsTab();
     if(btn.dataset.tab === 'wheel' && typeof renderWheel === 'function') renderWheel();
   });
@@ -3916,7 +3940,7 @@ function stashScoringHistory(snapshot, reason){
    Plus a guard that refuses any save that would erase most of the scores
    unless it's an explicit, confirmed Reset/Restore. */
 let lastRemoteScoring = null;   // last copy seen from the cloud (normalized)
-const APP_BUILD = '2026-11-06d';
+const APP_BUILD = '2026-12-17a';
 let syncHash = '';
 /* Short fingerprint of the scores this device is showing (zeros ignored).
    If the phone and the computer show the same code in the bottom-left pill,
@@ -3944,6 +3968,7 @@ function refreshScoringViews(){
   renderTeamsTab();
   if(typeof renderWheel === 'function') renderWheel();
   if(typeof refreshStealBoard === 'function') refreshStealBoard();
+  if(typeof renderWrapped === 'function'){ const wp = document.getElementById('panel-wrapped'); if(wp && wp.classList.contains('active')) renderWrapped(); }
 }
 document.addEventListener('focusout', ()=>{
   if(!scoringRenderPending) return;
@@ -6914,6 +6939,15 @@ function scoringChampions(source){
     });
     picker.appendChild(sel); picker.appendChild(setBtn);
     wrap.appendChild(picker);
+    if(typeof finalResultsPending === 'function' && finalResultsPending(source)){
+      const fin = el('div',{class:'card-box', style:'margin-bottom:18px'});
+      fin.appendChild(el('h3',{style:'margin:0 0 6px'}, '🏁 Finale ready to save'));
+      fin.appendChild(el('p',{style:'margin:0 0 10px;font-size:0.82rem;color:var(--sand-dim)'}, 'Week 13 + 13B (the finale), the four steals each part, Mike and Jelly out, Sharonda as Sole Survivor and the +10 Winner category. A backup is stored first and only missing values are written.'));
+      const fb = el('button',{class:'btn primary'}, '🏆 Apply final results');
+      fb.addEventListener('click', ()=> applyFinalResultsNow(source));
+      fin.appendChild(fb);
+      wrap.appendChild(fin);
+    }
   }
 
   if(!fantasyChamp || !fantasyChamp.total){
@@ -7083,20 +7117,29 @@ const CONFESSIONAL_SEED_TIMES = { '1': {
 }, '3': {
   devin:178, lewis:81, carter:215, brady:92, kilby:88, jelly:14, jenna:8, eric:54, sharonda:15, ori:62,
   kristin:11, linnea:21, alexis:30, 'thien-an':43, maggie:32, mike:10, cristian:0, patt:16, rob:55
-}, '4': { devin:83, jelly:154, lewis:38, kilby:82, brady:47, carter:43, eric:92, maggie:18, sharonda:43, ori:38, kristin:59, 'thien-an':32, mike:50, cristian:32, linnea:26, alexis:34, jenna:100 }, '5': { devin:49, jelly:67, lewis:94, kilby:84, brady:49, carter:0, eric:23, maggie:105, sharonda:16, ori:29, kristin:16, 'thien-an':26, mike:8, cristian:31, linnea:34, alexis:125 }};
+}, '4': { devin:83, jelly:154, lewis:38, kilby:82, brady:47, carter:43, eric:92, maggie:18, sharonda:43, ori:38, kristin:59, 'thien-an':32, mike:50, cristian:32, linnea:26, alexis:34, jenna:100 }, '5': { devin:49, jelly:67, lewis:94, kilby:84, brady:49, carter:0, eric:23, maggie:105, sharonda:16, ori:29, kristin:16, 'thien-an':26, mike:8, cristian:31, linnea:34, alexis:125 }, '6': { devin:155, jelly:128, lewis:76, sharonda:83, carter:32, eric:83, mike:125, maggie:13, cristian:61, 'thien-an':11, kilby:28, kristin:104, brady:69, ori:150 }, '7': { devin:41, jelly:113, lewis:18, sharonda:99, carter:18, eric:52, mike:69, maggie:73, cristian:12, 'thien-an':26, kilby:70, kristin:62, brady:96 }, '8': { devin:17, jelly:73, lewis:48, sharonda:73, carter:96, eric:37, mike:62, maggie:39, cristian:161, 'thien-an':47, kilby:58, kristin:41 }, '9': { devin:198, jelly:126, eric:81, sharonda:48, carter:40, cristian:104, mike:20, maggie:38, 'thien-an':47, lewis:118 }};
 // Ep1 Aaliyah voted out, Ep2 Ana voted out, Ep3 Patt voted out and Rob quit, Ep4 Jenna, Ep5 Alexis + Linnea (double elimination).
-const CONFESSIONAL_SEED_ELIM = { aaliyah:'1', ana:'2', patt:'3', rob:'3', jenna:'4', alexis:'5', linnea:'5' };
+const CONFESSIONAL_SEED_ELIM = { aaliyah:'1', ana:'2', patt:'3', rob:'3', jenna:'4', alexis:'5', linnea:'5', ori:'6', brady:'7', kilby:'8', kristin:'8', lewis:'9', maggie:'10', carter:'10', cristian:'11', 'thien-an':'12', mike:'13', jelly:'13' };
 /* Confessional COUNTS (how many confessionals, not minutes) from the
    @justrategic tracker posted on r/survivor — Episodes 1–4. */
 const CONFESSIONAL_SEED_COUNTS = {
   '1': { brady:6, carter:2, kristin:7, maggie:2, mike:2, 'thien-an':3, alexis:2, devin:12, jelly:6, ori:2, cristian:1, eric:5, kilby:6, lewis:10, linnea:2, sharonda:2, jenna:3, patt:3, rob:4, ana:3, aaliyah:4 },
   '2': { brady:4, carter:0, kristin:2, maggie:2, mike:1, 'thien-an':0, alexis:3, devin:1, jelly:4, ori:3, cristian:0, eric:2, kilby:3, lewis:2, linnea:5, sharonda:5, jenna:2, patt:3, rob:5, ana:3 },
   '3': { brady:6, carter:10, kristin:1, maggie:2, mike:1, 'thien-an':2, alexis:2, devin:10, jelly:1, ori:4, cristian:0, eric:4, kilby:6, lewis:6, linnea:2, sharonda:2, jenna:1, patt:1, rob:1 },
-  '4': { brady:3, carter:2, kristin:3, maggie:2, mike:3, 'thien-an':2, alexis:2, devin:3, jelly:6, ori:2, cristian:1, eric:4, kilby:4, lewis:2, linnea:2, sharonda:2, jenna:6 }
+  '4': { brady:3, carter:2, kristin:3, maggie:2, mike:3, 'thien-an':2, alexis:2, devin:3, jelly:6, ori:2, cristian:1, eric:4, kilby:4, lewis:2, linnea:2, sharonda:2, jenna:6 },
+  '5': { carter:0, cristian:3, devin:3, eric:1, jelly:3, maggie:5, mike:1, sharonda:1, 'thien-an':1, lewis:5, kilby:5, kristin:2, brady:2, ori:2, linnea:3, alexis:6 },
+  '6': { carter:3, cristian:4, devin:7, eric:5, jelly:9, maggie:1, mike:6, sharonda:6, 'thien-an':1, lewis:3, kilby:2, kristin:4, brady:2, ori:10 },
+  '7': { carter:1, cristian:1, devin:3, eric:6, jelly:5, maggie:4, mike:4, sharonda:6, 'thien-an':1, lewis:1, kilby:3, kristin:3, brady:7 },
+  '8': { carter:7, cristian:8, devin:1, eric:2, jelly:4, maggie:3, mike:4, sharonda:3, 'thien-an':3, lewis:3, kilby:3, kristin:3 },
+  '9': { carter:3, cristian:5, devin:5, eric:4, jelly:8, maggie:3, mike:2, sharonda:2, 'thien-an':4, lewis:5 },
+  '10': { carter:6, cristian:5, devin:5, eric:0, jelly:2, maggie:2, mike:8, sharonda:9, 'thien-an':3 },
+  '11': { cristian:9, devin:5, eric:7, jelly:8, mike:4, sharonda:16, 'thien-an':2 },
+  '12': { devin:6, eric:5, jelly:5, mike:5, sharonda:5, 'thien-an':3 },
+  '13': { devin:10, eric:10, jelly:8, mike:3, sharonda:14 }
 };
 const CONFESSIONAL_SEED_LINKS = { '1': 'https://www.reddit.com/r/survivor/s/CaQmZvCmli' };
 function defaultConfessional(){
-  return { episodes:['1','2','3','4','5'], times: JSON.parse(JSON.stringify(CONFESSIONAL_SEED_TIMES)), counts: JSON.parse(JSON.stringify(CONFESSIONAL_SEED_COUNTS)), eliminated: { ...CONFESSIONAL_SEED_ELIM }, links: { ...CONFESSIONAL_SEED_LINKS } };
+  return { episodes:['1','2','3','4','5','6','7','8','9','10','11','12','13'], times: JSON.parse(JSON.stringify(CONFESSIONAL_SEED_TIMES)), counts: JSON.parse(JSON.stringify(CONFESSIONAL_SEED_COUNTS)), eliminated: { ...CONFESSIONAL_SEED_ELIM }, links: { ...CONFESSIONAL_SEED_LINKS } };
 }
 /* A browser that already saved its own copy would otherwise never see newly
    seeded episodes/eliminations. Merge the verified seed data underneath the
@@ -7933,7 +7976,32 @@ const VOTING_SEED = [
     notes:{} },
   { id:'4',  order:5, label:'Episode 4 — Savu', out:'jenna', kind:'voted out', result:'4-1',
     votes:{ alexis:'jenna', devin:'jenna', jelly:'jenna', ori:'jenna', jenna:'alexis' },
-    notes:{} }
+    notes:{} },
+  { id:'5a', order:6, label:'Episode 5 — Savu', out:'alexis', kind:'voted out', result:'3-1',
+    votes:{ devin:'alexis', jelly:'alexis', ori:'alexis', alexis:'devin' }, notes:{} },
+  { id:'5b', order:7, label:'Episode 5 — Dina', out:'linnea', kind:'voted out', result:'4-4 tie, revote deadlock, consensus',
+    votes:{ cristian:'lewis', eric:'lewis', linnea:'lewis', sharonda:'lewis', kilby:'linnea', lewis:'linnea' },
+    notes:{ kilby:'2 votes (Extra Vote)', lewis:'2 votes (Extra Vote)' } },
+  { id:'6', order:8, label:'Episode 6', out:'ori', kind:'voted out', result:'2-0',
+    votes:{ devin:'ori', jelly:'ori' }, notes:{ ori:'Shot in the Dark' } },
+  { id:'7', order:9, label:'Episode 7', out:'brady', kind:'voted out', result:'9-4',
+    votes:{ cristian:'brady', devin:'brady', eric:'brady', jelly:'brady', kilby:'brady', kristin:'brady', maggie:'brady', mike:'brady', sharonda:'brady', brady:'eric', carter:'eric', lewis:'eric', 'thien-an':'eric' }, notes:{} },
+  { id:'8', order:10, label:'Episode 8', out:'kilby', out2:'kristin', kind:'voted out', result:'Idol negated 8 votes · Kilby & Kristin out',
+    votes:{ carter:'devin+jelly', eric:'devin+jelly', kilby:'devin+jelly', lewis:'devin+jelly', maggie:'devin+jelly', mike:'devin+jelly', sharonda:'devin+jelly', 'thien-an':'devin+jelly', jelly:'carter+cristian', devin:'kilby+kristin' },
+    notes:{ cristian:'Shot in the Dark (safe)', kristin:'Shot in the Dark (not safe)' } },
+  { id:'9', order:11, label:'Episode 9', out:'lewis', kind:'coin flip', result:'Million-Dollar Coin Flip', votes:{}, notes:{} },
+  { id:'10a', order:12, label:'Episode 10 — Part 1', out:'maggie', kind:'voted out', result:'7-1-1',
+    votes:{ carter:'maggie', cristian:'maggie', devin:'maggie', eric:'maggie', jelly:'maggie', mike:'maggie', sharonda:'maggie', 'thien-an':'devin', maggie:'jelly' }, notes:{} },
+  { id:'10b', order:13, label:'Episode 10 — Part 2', out:'carter', kind:'voted out', result:'5-2-1',
+    votes:{ devin:'carter', eric:'carter', jelly:'carter', mike:'carter', sharonda:'carter', carter:'thien-an', cristian:'thien-an', 'thien-an':'mike' }, notes:{} },
+  { id:'11', order:14, label:'Episode 11', out:'cristian', kind:'voted out', result:'4-2',
+    votes:{ mike:'cristian', sharonda:'cristian', 'thien-an':'cristian', jelly:'cristian+thien-an', cristian:'thien-an' },
+    notes:{ devin:'Abstained (advantage)', eric:'Shot in the Dark (not safe)' } },
+  { id:'12', order:15, label:'Episode 12', out:'thien-an', kind:'voted out', result:'4-2',
+    votes:{ eric:'thien-an', jelly:'thien-an', mike:'thien-an', sharonda:'thien-an', devin:'eric', 'thien-an':'eric' }, notes:{} },
+  { id:'13a', order:16, label:'Episode 13 — Final 5', out:'mike', kind:'voted out', result:'4-1',
+    votes:{ devin:'mike', eric:'mike', jelly:'mike', sharonda:'mike', mike:'eric' }, notes:{} },
+  { id:'13b', order:17, label:'Episode 13 — Final 4', out:'jelly', kind:'eliminated', result:'Eliminated at the final four (9th juror)', votes:{}, notes:{} }
 ];
 /* Which episode a council belongs to (ids like '3b' or a custom label such as
    "Episode 6") — used to show each vote's tribe as it was at that time. */
@@ -7954,7 +8022,7 @@ function getVotingCouncils(){
     const o = ov[id];
     if(!o) return;
     if(o.deleted){ delete map[id]; return; }
-    map[id] = { id, order: Number(o.order)||0, label: o.label || ('Council ' + id), out: o.out || '', kind: o.kind || 'voted out', result: o.result || '', votes: o.votes || {}, notes: o.notes || {} };
+    map[id] = { id, order: Number(o.order)||0, label: o.label || ('Council ' + id), out: o.out || '', out2: o.out2 || '', kind: o.kind || 'voted out', result: o.result || '', votes: o.votes || {}, notes: o.notes || {} };
   });
   return Object.values(map).sort((a,b)=> (a.order - b.order) || String(a.id).localeCompare(String(b.id)));
 }
@@ -7977,14 +8045,17 @@ function votingStats(councils){
     Object.keys(co.votes||{}).forEach(voter=>{
       const target = co.votes[voter];
       if(!st[voter]) return;
-      const right = target === co.out;
+      const tl = String(target).split('+');
+      const right = tl.includes(co.out) || !!(co.out2 && tl.includes(co.out2));
       st[voter].cast++; if(right) st[voter].right++;
       st[voter].picks.push({ co, target, right });
-      if(st[target]) st[target].received++;
+      tl.forEach(t=>{ if(st[t]) st[t].received++; });
     });
   });
   return st;
 }
+function voteLabel(t){ return String(t).split('+').map(x=>{ const c = byId(x); return c ? c.short : x; }).join(' + '); }
+function voteIsRight(t, co){ const tl = String(t).split('+'); return tl.includes(co.out) || !!(co.out2 && tl.includes(co.out2)); }
 function votingPct(s){ return s.cast ? Math.round(100 * s.right / s.cast) : null; }
 
 function renderVotingHistory(){
@@ -8035,7 +8106,7 @@ function renderVotingHistory(){
     info.appendChild(nameLine);
     const picksTxt = councils.map(co=>{
       const t = (co.votes||{})[c.id];
-      if(t){ const tc = byId(t); return (co.label.replace('Episode ','Ep ').replace(/ — .*/,'') ) + ': ' + (tc ? tc.short : t) + (t === co.out ? ' ✓' : ' ✗'); }
+      if(t){ return (co.label.replace('Episode ','Ep ').replace(/ — .*/,'') ) + ': ' + voteLabel(t) + (voteIsRight(t, co) ? ' ✓' : ' ✗'); }
       const note = (co.notes||{})[c.id];
       return note ? (co.label.replace('Episode ','Ep ').replace(/ — .*/,'') + ': ' + note) : null;
     }).filter(Boolean).join('  ·  ');
@@ -8061,7 +8132,7 @@ function renderVotingHistory(){
   const outRow = el('tr',{}, el('td',{style:'font-weight:700'}, 'Went home'));
   councils.forEach(co=>{
     const oc = byId(co.out);
-    outRow.appendChild(el('td',{style:'font-weight:700;color:var(--ember)'}, (oc ? oc.short : '—') + (co.kind && co.kind !== 'voted out' ? ' (' + co.kind + ')' : '') + (co.result ? ' · ' + co.result : '')));
+    outRow.appendChild(el('td',{style:'font-weight:700;color:var(--ember)'}, (oc ? oc.short : '—') + (co.out2 && byId(co.out2) ? ' & ' + byId(co.out2).short : '') + (co.kind && co.kind !== 'voted out' ? ' (' + co.kind + ')' : '') + (co.result ? ' · ' + co.result : '')));
   });
   tb.appendChild(outRow);
   CASTAWAYS.slice().sort((a,b)=>a.short.localeCompare(b.short)).forEach(c=>{
@@ -8070,10 +8141,10 @@ function renderVotingHistory(){
       const t = (co.votes||{})[c.id];
       const td = el('td',{style:'text-align:center'});
       if(t){
-        const tc = byId(t);
-        const right = t === co.out;
+        const tc = byId(String(t).split('+')[0]);
+        const right = voteIsRight(t, co);
         const [bg, fg] = tribeColors(tc ? (tribeAtEpisode(tc, councilEp(co)) || currentTribe(tc)) : null, false);
-        const chip = el('span',{style:'display:inline-block;padding:3px 9px;border-radius:6px;font-weight:700;font-size:0.82rem;background:' + bg + ';color:' + fg + (right ? ';box-shadow:0 0 0 2px #ecdfc0' : '')}, (tc ? tc.short : t) + (right ? ' ✓' : ''));
+        const chip = el('span',{style:'display:inline-block;padding:3px 9px;border-radius:6px;font-weight:700;font-size:0.82rem;background:' + bg + ';color:' + fg + (right ? ';box-shadow:0 0 0 2px #ecdfc0' : '')}, voteLabel(t) + (right ? ' ✓' : ''));
         td.appendChild(chip);
       } else {
         const note = (co.notes||{})[c.id];
@@ -8115,7 +8186,7 @@ function votingEditorBox(councils){
     outSel.appendChild(el('option',{value:''}, '— who went home —'));
     CASTAWAYS.slice().sort((a,b)=>a.short.localeCompare(b.short)).forEach(c=>{ const o = el('option',{value:c.id}, c.short); if(existing && existing.out === c.id) o.selected = true; outSel.appendChild(o); });
     const kindSel = el('select',{});
-    ['voted out','quit','medically evacuated','no one'].forEach(k=>{ const o = el('option',{value:k}, k); if(existing && existing.kind === k) o.selected = true; kindSel.appendChild(o); });
+    ['voted out','quit','medically evacuated','no one','coin flip','eliminated'].forEach(k=>{ const o = el('option',{value:k}, k); if(existing && existing.kind === k) o.selected = true; kindSel.appendChild(o); });
     const resultInp = el('input',{type:'text', placeholder:'e.g. 6-4', value: existing ? (existing.result||'') : ''});
     const top = el('div',{style:'display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px'},
       el('div',{style:'flex:2;min-width:170px'}, el('label',{class:'field'}, 'Label'), labelInp),
@@ -8136,7 +8207,7 @@ function votingEditorBox(councils){
       if(existing){
         const v = (existing.votes||{})[c.id];
         const note = (existing.notes||{})[c.id];
-        if(v) sel.value = v;
+        if(v){ if(String(v).includes('+')) sel.appendChild(el('option',{value:v}, voteLabel(v))); sel.value = v; }
         else if(note){ const k = Object.keys(VOTING_SPECIAL).find(k=> VOTING_SPECIAL[k] === note); if(k) sel.value = k; }
       }
       selects[c.id] = sel;
@@ -8158,7 +8229,7 @@ function votingEditorBox(councils){
         if(VOTING_SPECIAL[v]) notes[cid] = VOTING_SPECIAL[v]; else votes[cid] = v;
       });
       const cid = existing ? existing.id : ('c' + Date.now());
-      saveVotingCouncil({ id: cid, order, label, out: outSel.value, kind: kindSel.value, result: resultInp.value.trim(), votes, notes });
+      saveVotingCouncil({ id: cid, order, label, out: outSel.value, out2: (existing && existing.out2) || '', kind: kindSel.value, result: resultInp.value.trim(), votes, notes });
       AudioFX.success();
       toast('Tribal council saved');
       renderRankings();
@@ -8178,6 +8249,477 @@ function votingEditorBox(councils){
   }
   picker.addEventListener('change', ()=> build(picker.value));
   build('__new');
+  return box;
+}
+
+
+/* =========================================================================
+   FINAL RESULTS — Week 13 / 13B (finale) + Sole Survivor
+   One-tap "Apply final results" writes these to the shared scoring record
+   (surgical diff save + automatic backup). The Wrapped tab always shows
+   them (applied in memory) so it is right even before anyone taps the button.
+   ========================================================================= */
+const FINAL_CATEGORY = { key:'winner', label:'Winner (Sole Survivor)', weight:10 };
+const FINAL_ENTRIES = {
+  '13':  { sharonda:{ individual_reward:1, individual_immunity:1, survival:1 }, devin:{ survival:1 }, jelly:{ survival:1 }, eric:{ survival:1 } },
+  '13B': { eric:{ individual_immunity:1, top3:1, survival:1 }, devin:{ top3:1, survival:1 }, sharonda:{ top3:1, survival:1, winner:1 } }
+};
+const FINAL_STEALS = {
+  '13':  [['t0','sharonda'],['t2','mike'],['t1','jelly'],['t3','devin']],
+  '13B': [['t2','eric'],['t0','sharonda'],['t1','jelly'],['t3','devin']]
+};
+const FINAL_ELIM = { mike:'13', jelly:'13B' };
+const FINAL_STEAL_ORDER = { '13B': ['t2','t0','t3','t1'] };
+const FINAL_WINNER = 'sharonda';
+const FINAL_AT = Date.now();
+function applyFinalResults(scoring){
+  const s = JSON.parse(JSON.stringify(normalizeScoring(scoring)));
+  if(!s.categories.some(c=>c.key==='winner')) s.categories.push({ ...FINAL_CATEGORY });
+  const wk = (s.weeks||[]).map(String);
+  if(!wk.includes('13')) wk.push('13');
+  if(!wk.includes('13B')) wk.splice(wk.indexOf('13')+1, 0, '13B');
+  s.weeks = wk;
+  Object.keys(FINAL_ENTRIES).forEach(w=>{
+    s.entries[w] = s.entries[w] || {};
+    Object.keys(FINAL_ENTRIES[w]).forEach(cid=>{
+      s.entries[w][cid] = { ...(s.entries[w][cid]||{}), ...FINAL_ENTRIES[w][cid] };
+    });
+  });
+  Object.keys(FINAL_STEALS).forEach(w=>{
+    const raw = s.steals[w];
+    const cur = Array.isArray(raw) ? raw.slice() : Object.values(raw||{});
+    FINAL_STEALS[w].forEach(pair=>{
+      const tid = pair[0], cid = pair[1];
+      const i = cur.findIndex(x=>x && x.teamId===tid);
+      if(i>=0){ if(cur[i].castawayId !== cid) cur[i] = { ...cur[i], castawayId:cid, note:'' }; }
+      else cur.push({ teamId:tid, note:'', castawayId:cid, at:FINAL_AT });
+    });
+    s.steals[w] = cur.filter(Boolean);
+  });
+  Object.keys(FINAL_ELIM).forEach(cid=>{ if(!s.eliminated[cid]) s.eliminated[cid] = FINAL_ELIM[cid]; });
+  Object.keys(FINAL_STEAL_ORDER).forEach(w=>{ if(!s.stealOrder[w]) s.stealOrder[w] = FINAL_STEAL_ORDER[w].slice(); });
+  s.winnerId = FINAL_WINNER;
+  return s;
+}
+function finalResultsPending(source){
+  if(!source || source.type!=='tv') return false;
+  try{ return Object.keys(diffScoring(source.scoring, applyFinalResults(source.scoring))).length > 0; }catch(e){ return false; }
+}
+function applyFinalResultsNow(source){
+  if(!source || source.type!=='tv'){ toast('Open the Survivor 51 TV-draft scores first'); return; }
+  const base = source.scoring;
+  const next = applyFinalResults(base);
+  const n = Object.keys(diffScoring(base, next)).length;
+  if(!n){ toast('Final results are already saved ✓'); return; }
+  if(!confirm('Save Week 13, Week 13B (the finale), the Sole Survivor and the +10 Winner category for everyone?\n\nA backup of the current scores is stored first, and only the missing values are written.')) return;
+  stashScoringHistory(base, 'checkpoint before final results');
+  source.save(next, { base });
+  try{ AudioFX.gong(); }catch(e){}
+  toast('🏆 Final results saved (' + n + ' values)');
+  setTimeout(()=>{ renderScoring(); if(typeof renderWrapped==='function') renderWrapped(); }, 400);
+}
+
+/* =========================================================================
+   SURVIVOR 51 WRAPPED — awards, winners page, preseason vs final analysis
+   ========================================================================= */
+const FINISH = { sharonda:1, devin:2, eric:2, jelly:4, mike:5, 'thien-an':6, cristian:7, carter:8, maggie:9, lewis:10, kilby:11, kristin:12, brady:13, ori:14, linnea:15, alexis:16, jenna:17, patt:18, rob:19, ana:20, aaliyah:21 };
+/* "Votes against" as the Survivor wiki counts them: every round (revotes included)
+   and votes that were negated by an idol / Shot in the Dark. */
+const WIKI_VOTES_AGAINST = { aaliyah:6, ana:6, rob:0, patt:6, jenna:6, alexis:4, linnea:12, ori:2, brady:9, kristin:1, lewis:8, kilby:6, maggie:7, carter:6, cristian:5, 'thien-an':8, mike:5, jelly:9, devin:10, eric:10, sharonda:0 };
+const JURY_VOTES = { sharonda:9, devin:0, eric:0 };
+let wrappedSub = 'highlights';
+
+function ordinal(n){ const s=['th','st','nd','rd'], v=n%100; return n + (s[(v-20)%10] || s[v] || s[0]); }
+function finishLabel(id){
+  const f = FINISH[id];
+  if(f===1) return 'Sole Survivor';
+  if(id==='devin' || id==='eric') return 'Runner-up';
+  return f ? ordinal(f) + ' place' : '—';
+}
+function fmtTime(sec){ sec = Math.round(sec||0); const m = Math.floor(sec/60), r = sec%60; return m + ':' + String(r).padStart(2,'0'); }
+function fracRanks(vals){
+  // average ranks (1 = smallest value) for Spearman
+  const idx = vals.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
+  const out = new Array(vals.length);
+  for(let i=0;i<idx.length;){
+    let j=i; while(j+1<idx.length && idx[j+1].v===idx[i].v) j++;
+    const r = (i+j)/2 + 1;
+    for(let k=i;k<=j;k++) out[idx[k].i] = r;
+    i = j+1;
+  }
+  return out;
+}
+function pearson(a,b){
+  const n=a.length, ma=a.reduce((x,y)=>x+y,0)/n, mb=b.reduce((x,y)=>x+y,0)/n;
+  let sab=0,saa=0,sbb=0;
+  for(let i=0;i<n;i++){ sab+=(a[i]-ma)*(b[i]-mb); saa+=(a[i]-ma)**2; sbb+=(b[i]-mb)**2; }
+  return saa&&sbb ? sab/Math.sqrt(saa*sbb) : 0;
+}
+function wrappedData(){
+  const source = scoringSource();
+  const scoring = source ? applyFinalResults(source.scoring) : null;
+  const conf = getConfessional();
+  const councils = getVotingCouncils();
+  const vstats = votingStats(councils);
+  const teamOf = {};
+  if(source) source.teams.forEach(t=> teamScoringRoster(scoring, t).forEach(cid=>{ teamOf[cid] = t; }));
+  const rows = CASTAWAYS.map(c=>{
+    let confN = 0, confBest = 0, confBestEp = '';
+    Object.keys(conf.counts||{}).forEach(ep=>{
+      const v = Number((conf.counts[ep]||{})[c.id])||0;
+      confN += v; if(v > confBest){ confBest = v; confBestEp = ep; }
+    });
+    let timeS = 0;
+    Object.keys(conf.times||{}).forEach(ep=>{ timeS += Number((conf.times[ep]||{})[c.id])||0; });
+    return {
+      c, id:c.id, short:c.short, pre: c.powerRank ? c.powerRank.rank : null, fin: FINISH[c.id] || null,
+      conf: confN, confBest, confBestEp, timeS,
+      pts: scoring ? castawaySeasonPoints(scoring, c.id) : null,
+      team: teamOf[c.id] || null, vs: vstats[c.id]
+    };
+  });
+  // ranks
+  const rankBy = (key, desc)=>{
+    const sorted = rows.slice().sort((a,b)=> desc ? (b[key]-a[key]) : (a[key]-b[key]));
+    sorted.forEach((r,i)=>{ r[key+'Rank'] = (i>0 && sorted[i-1][key]===r[key]) ? sorted[i-1][key+'Rank'] : i+1; });
+  };
+  rankBy('conf', true);
+  if(scoring) rankBy('pts', true);
+  return { source, scoring, conf, councils, vstats, rows };
+}
+function wrAvatar(c, size){
+  const img = el('img',{ class:'lb-thumb', src:c.photo, alt:c.short, style:'width:'+(size||46)+'px;height:'+(size||46)+'px;border-radius:50%;object-fit:cover;flex:0 0 auto' });
+  img.onerror = function(){ this.style.display='none'; };
+  return img;
+}
+function wrAward(icon, title, winners, stat, sub){
+  const card = el('div',{ class:'card-box wr-award' });
+  card.appendChild(el('div',{ class:'wr-award-t' }, icon + ' ' + title));
+  const faces = el('div',{ class:'wr-faces' });
+  (winners||[]).slice(0,3).forEach(c=> faces.appendChild(wrAvatar(c, 50)));
+  card.appendChild(faces);
+  card.appendChild(el('div',{ class:'wr-award-n' }, (winners||[]).map(c=>c.short).join(' & ') || '—'));
+  card.appendChild(el('div',{ class:'wr-award-s' }, stat || ''));
+  if(sub) card.appendChild(el('div',{ class:'wr-award-sub' }, sub));
+  return card;
+}
+function wrTop(rows, key, opt){
+  opt = opt || {};
+  const list = rows.filter(r=> r[key]!=null && (opt.min==null || r[key] >= opt.min));
+  if(!list.length) return null;
+  const best = list.reduce((m,r)=> opt.low ? Math.min(m,r[key]) : Math.max(m,r[key]), opt.low ? Infinity : -Infinity);
+  return { value: best, rows: list.filter(r=> r[key]===best) };
+}
+
+function wrappedSubnav(){
+  const nav = el('div',{ class:'subtabs' });
+  [['highlights','🎁 Wrapped'],['winners','🏆 Winners'],['prepost','📈 Pre vs. Final']].forEach(pair=>{
+    const b = el('button',{ class: wrappedSub===pair[0] ? 'on' : '' }, pair[1]);
+    b.addEventListener('click', ()=>{ wrappedSub = pair[0]; renderWrapped(); });
+    nav.appendChild(b);
+  });
+  return nav;
+}
+function wrappedPendingBanner(d){
+  if(!finalResultsPending(d.source)) return null;
+  const box = el('div',{ class:'notice', style:'margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' });
+  box.appendChild(el('span',{ style:'flex:1;min-width:220px' }, 'This page already includes the finale (Week 13 + 13B, Sharonda\'s win and the +10 Winner bonus). The Standings tab will match once you save it for everyone.'));
+  const b = el('button',{ class:'btn primary' }, '🏆 Apply final results');
+  b.addEventListener('click', ()=> applyFinalResultsNow(d.source));
+  box.appendChild(b);
+  return box;
+}
+
+function renderWrapped(){
+  const root = $('#wrappedRoot');
+  if(!root) return;
+  root.innerHTML = '';
+  const d = wrappedData();
+  root.appendChild(wrappedSubnav());
+  const banner = wrappedPendingBanner(d);
+  if(banner) root.appendChild(banner);
+  if(wrappedSub === 'winners') root.appendChild(wrappedWinners(d));
+  else if(wrappedSub === 'prepost') root.appendChild(wrappedPrePost(d));
+  else root.appendChild(wrappedHighlights(d));
+}
+
+function wrappedHighlights(d){
+  const wrap = el('div',{});
+  const winner = byId(FINAL_WINNER);
+  const hero = el('div',{ class:'wr-hero' });
+  hero.appendChild(el('div',{ class:'wr-hero-k' }, 'SURVIVOR 51'));
+  hero.appendChild(el('div',{ class:'wr-hero-t' }, 'WRAPPED'));
+  hero.appendChild(el('div',{ class:'wr-hero-s' }, 'The season, in awards. 21 castaways, 4 teams, 1 Sole Survivor.'));
+  if(winner){
+    const row = el('div',{ style:'display:flex;align-items:center;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap' });
+    row.appendChild(wrAvatar(winner, 64));
+    row.appendChild(el('div',{ style:'text-align:left' },
+      el('div',{ style:'font-size:0.72rem;letter-spacing:0.12em;color:var(--ember);font-weight:700' }, '👑 SOLE SURVIVOR'),
+      el('div',{ style:"font-family:'Bebas Neue';font-size:2rem;line-height:1" }, winner.name),
+      el('div',{ style:'font-size:0.8rem;color:var(--sand-dim)' }, 'Won 9–0 · every jury vote · zero votes cast against her')));
+    hero.appendChild(row);
+  }
+  wrap.appendChild(hero);
+
+  const rows = d.rows;
+  const grid = el('div',{ class:'wr-grid' });
+  if(winner) grid.appendChild(wrAward('👑','Sole Survivor',[winner],'Won the jury 9–0', 'The first woman to win every jury vote — with no votes against her all game (per the Survivor wiki).'));
+
+  const cKing = wrTop(rows,'conf');
+  if(cKing) grid.appendChild(wrAward('🎥','Confessional King',cKing.rows.map(r=>r.c), cKing.value + ' confessionals', 'Most confessionals all season (tracker counts, Eps 1–13).'));
+
+  const tKing = wrTop(rows.filter(r=>r.timeS>0),'timeS');
+  if(tKing) grid.appendChild(wrAward('⏱️','Most Screen Time',tKing.rows.map(r=>r.c), Math.round(tKing.value/60) + ' min of confessional time','Total time from the timed episodes (Eps 1–10).'));
+
+  const bigEp = wrTop(rows,'confBest');
+  if(bigEp) grid.appendChild(wrAward('💥','Biggest Single Episode',bigEp.rows.map(r=>r.c), bigEp.value + ' confessionals in Ep ' + bigEp.rows[0].confBestEp, 'The most confessionals anyone got in one episode.'));
+
+  const mvp = d.scoring ? wrTop(rows,'pts') : null;
+  if(mvp) grid.appendChild(wrAward('⭐','Fantasy MVP',mvp.rows.map(r=>r.c), mvp.value + ' fantasy points', 'Highest-scoring castaway of the season (own points, before steals).'));
+
+  if(d.scoring){
+    const scoring = d.scoring;
+    const teamTotals = d.source.teams.map(t=> ({ t, total: teamSeasonPoints(scoring, teamScoringRoster(scoring,t)) + stealBonusSeason(scoring,t.id), steals: stealBonusSeason(scoring,t.id) })).sort((a,b)=>b.total-a.total);
+    const champ = teamTotals[0];
+    const champCard = el('div',{ class:'card-box wr-award' });
+    champCard.appendChild(el('div',{ class:'wr-award-t' }, '🏆 Fantasy Champion'));
+    champCard.appendChild(el('div',{ class:'wr-award-n', style:'font-size:1.9rem;color:'+champ.t.color }, champ.t.name));
+    champCard.appendChild(el('div',{ class:'wr-award-s' }, champ.total + ' points'));
+    champCard.appendChild(el('div',{ class:'wr-award-sub' }, 'By ' + (champ.total - (teamTotals[1]?teamTotals[1].total:0)) + ' over ' + (teamTotals[1]?teamTotals[1].t.name:'—') + '.'));
+    grid.insertBefore(champCard, grid.children[1] || null);
+
+    const stealKing = teamTotals.slice().sort((a,b)=>b.steals-a.steals)[0];
+    const sc = el('div',{ class:'card-box wr-award' });
+    sc.appendChild(el('div',{ class:'wr-award-t' }, '🥷 Steal Master'));
+    sc.appendChild(el('div',{ class:'wr-award-n', style:'font-size:1.9rem;color:'+stealKing.t.color }, stealKing.t.name));
+    sc.appendChild(el('div',{ class:'wr-award-s' }, '+' + stealKing.steals + ' points from steals'));
+    sc.appendChild(el('div',{ class:'wr-award-sub' }, 'Most bonus points taken from other teams\' castaways.'));
+    grid.appendChild(sc);
+
+    // most-stolen castaway
+    const stolen = {};
+    Object.keys(scoring.steals||{}).forEach(w=>{
+      (scoring.steals[w]||[]).forEach(s=>{ if(!s || !s.castawayId) return; const o = stolen[s.castawayId] || (stolen[s.castawayId] = { n:0, pts:0 }); o.n++; o.pts += stealPointsLive(scoring, s, w); });
+    });
+    const sRows = Object.keys(stolen).map(id=>({ c:byId(id), n:stolen[id].n, pts:stolen[id].pts })).filter(r=>r.c).sort((a,b)=>b.n-a.n || b.pts-a.pts);
+    if(sRows[0]) grid.appendChild(wrAward('🎯','Most Stolen',[sRows[0].c], sRows[0].n + ' steals · ' + sRows[0].pts + ' bonus points', 'The castaway other teams reached for the most.'));
+
+    // draft steal / bust (draft slot vs points rank among drafted castaways)
+    const log = draftPickLog(d.source);
+    const pickNo = {}; log.forEach(p=>{ pickNo[p.castawayId] = p.pickNo; });
+    const drafted = rows.filter(r=> pickNo[r.id] != null).sort((a,b)=> b.pts - a.pts);
+    drafted.forEach((r,i)=>{ r.ptsRankD = (i>0 && drafted[i-1].pts===r.pts) ? drafted[i-1].ptsRankD : i+1; r.value = pickNo[r.id] - r.ptsRankD; });
+    if(drafted.length){
+      const steal = drafted.slice().sort((a,b)=>b.value-a.value)[0];
+      const bust = drafted.slice().sort((a,b)=>a.value-b.value)[0];
+      grid.appendChild(wrAward('💎','Draft Steal',[steal.c], 'Pick #' + pickNo[steal.id] + ' → #' + steal.ptsRankD + ' scorer', steal.short + ' scored ' + steal.pts + ' points for ' + (steal.team?steal.team.name:'their team') + '.'));
+      grid.appendChild(wrAward('🧊','Draft Bust',[bust.c], 'Pick #' + pickNo[bust.id] + ' → #' + bust.ptsRankD + ' scorer', bust.short + ' scored ' + bust.pts + ' points for ' + (bust.team?bust.team.name:'their team') + '.'));
+    }
+
+    // challenge beast: individual immunity + reward
+    const wins = rows.map(r=>{
+      let imm = 0, rew = 0;
+      (scoring.weeks||[]).forEach(w=>{
+        if(isOutBeforeWeek(scoring, r.id, w)) return;
+        const e = ((scoring.entries||{})[w]||{})[r.id]; if(!e) return;
+        imm += Number(e.individual_immunity)||0; rew += Number(e.individual_reward)||0;
+      });
+      return { ...r, imm, rew, tot: imm+rew };
+    });
+    const beast = wrTop(wins,'tot');
+    if(beast && beast.value>0) grid.appendChild(wrAward('🛡️','Challenge Beast',beast.rows.map(r=>r.c), beast.rows[0].imm + (beast.rows[0].imm===1?' immunity':' immunities') + ' · ' + beast.rows[0].rew + (beast.rows[0].rew===1?' reward':' rewards'), 'Most individual immunity + individual reward wins.'));
+  }
+
+  const vrows = rows.map(r=>({ ...r, wv: WIKI_VOTES_AGAINST[r.id] }));
+  const vs = wrTop(vrows,'wv');
+  if(vs) grid.appendChild(wrAward('🎯','Most Votes Against',vs.rows.map(r=>r.c), vs.value + ' votes' + (vs.rows.length>1?' each':''), 'Counted the way the wiki does: every round (4-4 tie, revote, consensus) and negated votes included.'));
+  const vf = wrTop(vrows.filter(r=>FINISH[r.id]<=3),'wv');
+  if(vf) grid.appendChild(wrAward('🔥','Most Targeted Finalist',vf.rows.map(r=>r.c), vf.value + ' votes each', 'Survived all of them and still made the final 3.'));
+
+  const acc = d.rows.filter(r=> r.vs && r.vs.cast >= 5).map(r=>({ ...r, pct: Math.round(100*r.vs.right/r.vs.cast), cast:r.vs.cast })).sort((a,b)=> b.pct-a.pct || b.cast-a.cast)[0];
+  if(acc) grid.appendChild(wrAward('🗳️','Sharpest Voter',[acc.c], acc.pct + '% (' + acc.vs.right + ' of ' + acc.cast + ' votes)', 'Voted for the person who went home most often (min. 5 votes).'));
+
+  // preseason movers
+  const pre = d.rows.filter(r=>r.pre && r.fin);
+  const maxUp = Math.max.apply(null, pre.map(r=>r.pre-r.fin)), maxDown = Math.max.apply(null, pre.map(r=>r.fin-r.pre));
+  const risers = pre.filter(r=>r.pre-r.fin===maxUp), fallers = pre.filter(r=>r.fin-r.pre===maxDown);
+  if(maxUp>0) grid.appendChild(wrAward('🚀','Biggest Overperformer'+(risers.length>1?'s':''), risers.map(r=>r.c), risers.map(r=>'#'+r.pre+' → '+ordinal(r.fin)).join(' · '), 'Beat the preseason power rankings by ' + maxUp + ' spots.'));
+  if(maxDown>0) grid.appendChild(wrAward('📉','Biggest Underperformer'+(fallers.length>1?'s':''), fallers.map(r=>r.c), fallers.map(r=>'#'+r.pre+' → '+ordinal(r.fin)).join(' · '), 'Fell ' + maxDown + ' spots short of the preseason power rankings.'));
+
+  const perfect = el('div',{ class:'card-box wr-award' });
+  perfect.appendChild(el('div',{ class:'wr-award-t' }, '🛡️ Perfect Game'));
+  perfect.appendChild(el('div',{ class:'wr-faces' }, wrAvatar(byId('sharonda'),50)));
+  perfect.appendChild(el('div',{ class:'wr-award-n' }, 'Sharonda'));
+  perfect.appendChild(el('div',{ class:'wr-award-s' }, '0 votes against · 9 of 9 jury votes'));
+  grid.appendChild(perfect);
+
+  wrap.appendChild(grid);
+
+  const copy = el('button',{ class:'btn', style:'margin-top:18px' }, '📋 Copy the recap as text');
+  copy.addEventListener('click', ()=> copyToClipboard(wrappedRecapText(d)));
+  wrap.appendChild(copy);
+  return wrap;
+}
+
+function wrappedRecapText(d){
+  const lines = ['🎁 SURVIVOR 51 WRAPPED', ''];
+  lines.push('👑 Sole Survivor: Sharonda (9–0 jury, 0 votes against her)');
+  const cKing = wrTop(d.rows,'conf'); if(cKing) lines.push('🎥 Confessional King: ' + cKing.rows.map(r=>r.short).join(' & ') + ' (' + cKing.value + ')');
+  const mvp = d.scoring ? wrTop(d.rows,'pts') : null; if(mvp) lines.push('⭐ Fantasy MVP: ' + mvp.rows.map(r=>r.short).join(' & ') + ' (' + mvp.value + ' pts)');
+  if(d.scoring){
+    const tt = d.source.teams.map(t=>({ t, total: teamSeasonPoints(d.scoring, teamScoringRoster(d.scoring,t)) + stealBonusSeason(d.scoring,t.id) })).sort((a,b)=>b.total-a.total);
+    lines.push('', '🏆 Final fantasy standings:');
+    tt.forEach((x,i)=> lines.push((i+1) + '. ' + x.t.name + ': ' + x.total));
+  }
+  return lines.join('\n');
+}
+
+function wrappedWinners(d){
+  const wrap = el('div',{});
+  wrap.appendChild(el('div',{ class:'section-head' }, el('div',{}, el('h2',{}, '🏆 The Winners Page'), el('p',{}, 'Who won the fantasy league, who carried each team, and who won every scoring category.'))));
+  if(!d.scoring){ wrap.appendChild(el('div',{ class:'notice' }, 'Finish the draft and enter scores to see the winners page.')); return wrap; }
+  const scoring = d.scoring, teams = d.source.teams;
+  const totals = teams.map(t=>{
+    const roster = teamScoringRoster(scoring, t);
+    const own = teamSeasonPoints(scoring, roster), st = stealBonusSeason(scoring, t.id);
+    const players = roster.map(cid=>({ c:byId(cid), pts:castawaySeasonPoints(scoring, cid) })).filter(x=>x.c).sort((a,b)=>b.pts-a.pts);
+    return { t, own, st, total: own+st, players };
+  }).sort((a,b)=>b.total-a.total);
+
+  wrap.appendChild(el('h3',{ style:'margin:6px 0 10px' }, '🥇 Fantasy podium'));
+  totals.forEach((x,i)=>{
+    wrap.appendChild(el('div',{ class:'lb-row ' + (i===0?'r1':i===1?'r2':i===2?'r3':'') },
+      el('div',{ class:'lb-rank' }, String(i+1)),
+      el('div',{ class:'lb-info' },
+        el('div',{ class:'lb-name', style:'color:'+x.t.color+';display:flex;align-items:center' }, teamBadge(x.t,22), x.t.name),
+        el('div',{ class:'lb-sub' }, x.own + ' from players + ' + x.st + ' from steals')),
+      el('div',{ class:'lb-pts' }, el('b',{}, String(x.total)), el('span',{}, 'pts'))));
+  });
+
+  wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '🌴 Winner of each team (team MVP)'));
+  const tg = el('div',{ class:'wr-grid' });
+  totals.forEach(x=>{
+    const top = x.players[0]; if(!top) return;
+    const card = el('div',{ class:'card-box wr-award' });
+    card.appendChild(el('div',{ class:'wr-award-t', style:'color:'+x.t.color }, x.t.name));
+    card.appendChild(el('div',{ class:'wr-faces' }, wrAvatar(top.c, 56)));
+    card.appendChild(el('div',{ class:'wr-award-n' }, top.c.short));
+    card.appendChild(el('div',{ class:'wr-award-s' }, top.pts + ' pts · ' + finishLabel(top.c.id)));
+    card.appendChild(el('div',{ class:'wr-award-sub' }, x.players.map(p=>p.c.short + ' ' + p.pts).join(' · ')));
+    tg.appendChild(card);
+  });
+  wrap.appendChild(tg);
+
+  wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '🎖️ Category winners'));
+  const tbl = el('table',{ class:'score-table' });
+  tbl.appendChild(el('thead',{}, el('tr',{}, el('th',{ style:'text-align:left' }, 'Category'), el('th',{ style:'text-align:left' }, 'Most'), el('th',{}, 'Times'))));
+  const tb = el('tbody',{});
+  scoring.categories.forEach(cat=>{
+    const counts = CASTAWAYS.map(c=>{
+      let n = 0;
+      (scoring.weeks||[]).forEach(w=>{
+        if(isOutBeforeWeek(scoring, c.id, w)) return;
+        const e = ((scoring.entries||{})[w]||{})[c.id]; if(e) n += Number(e[cat.key])||0;
+      });
+      return { c, n };
+    });
+    const max = Math.max.apply(null, counts.map(x=>x.n));
+    if(!(max>0)) return;
+    const winners = counts.filter(x=>x.n===max);
+    if(cat.key==='survival' || cat.key==='merge'){
+      tb.appendChild(el('tr',{}, el('td',{}, cat.label + ' (' + cat.weight + ' pt)'), el('td',{}, winners.length > 3 ? winners.length + ' castaways tied' : winners.map(x=>x.c.short).join(', ')), el('td',{ style:'text-align:center' }, String(max))));
+      return;
+    }
+    tb.appendChild(el('tr',{}, el('td',{}, cat.label + ' (' + cat.weight + ' pt)'), el('td',{}, winners.map(x=>x.c.short).join(', ')), el('td',{ style:'text-align:center' }, String(max))));
+  });
+  tbl.appendChild(tb);
+  wrap.appendChild(el('div',{ style:'overflow-x:auto;border:1px solid var(--line);border-radius:12px' }, tbl));
+  wrap.appendChild(el('p',{ style:'margin:8px 0 0;font-size:0.74rem;color:var(--sand-dim)' }, 'Counts are how many times each castaway earned the category while still in the game.'));
+  return wrap;
+}
+
+function wrappedPrePost(d){
+  const wrap = el('div',{});
+  wrap.appendChild(el('div',{ class:'section-head' }, el('div',{}, el('h2',{}, '📈 Preseason vs. Final'), el('p',{}, 'How the Survivor Tribes preseason power rankings stacked up against how the season actually ended — plus confessionals and fantasy points.'))));
+  const rows = d.rows.filter(r=>r.pre && r.fin);
+  if(!rows.length){ wrap.appendChild(el('div',{ class:'notice' }, 'No preseason rankings found.')); return wrap; }
+
+  // headline stats
+  const rho = pearson(fracRanks(rows.map(r=>r.pre)), fracRanks(rows.map(r=>r.fin)));
+  const top = (n)=> rows.filter(r=>r.pre<=n && r.fin<=n).length;
+  const stat = (k,v,s)=> el('div',{ class:'card-box wr-stat' }, el('div',{ class:'wr-stat-v' }, v), el('div',{ class:'wr-stat-k' }, k), el('div',{ class:'wr-award-sub' }, s||''));
+  const sg = el('div',{ class:'wr-grid', style:'margin-bottom:18px' });
+  sg.appendChild(stat('Rank correlation', (Math.round(rho*100)/100).toFixed(2), '1.00 = the preseason order was exactly right; 0 = no better than random.'));
+  sg.appendChild(stat('Preseason top 5 → final top 5', top(5) + ' of 5', 'How many of the pundits\' top 5 reached the final 5.'));
+  sg.appendChild(stat('Preseason top 10 → final top 10', top(10) + ' of 10', 'How many of the top 10 reached the final 10.'));
+  const w = rows.find(r=>r.id===FINAL_WINNER);
+  if(w) sg.appendChild(stat('Where the winner was ranked', '#' + w.pre, 'Sharonda was ' + (w.pre>1?'not the favorite — she beat '+(w.pre-1)+' higher-ranked castaways':'the favorite') + '.'));
+  wrap.appendChild(sg);
+
+  // slope chart
+  wrap.appendChild(el('h3',{ style:'margin:6px 0 4px;font-size:1rem' }, 'Preseason rank → final finish'));
+  wrap.appendChild(el('p',{ style:'margin:0 0 10px;font-size:0.76rem;color:var(--sand-dim)' }, 'Each line is one castaway. Teal lines finished better than ranked, red lines finished worse, gray finished where ranked. Devin and Eric tied for runner-up.'));
+  wrap.appendChild(slopeChart(rows));
+
+  // table
+  wrap.appendChild(el('h3',{ style:'margin:24px 0 10px;font-size:1rem' }, 'Castaway by castaway'));
+  const tbl = el('table',{ class:'score-table', style:'min-width:620px' });
+  const hr = el('tr',{}, el('th',{ style:'text-align:left' }, 'Castaway'), el('th',{}, 'Preseason'), el('th',{}, 'Final'), el('th',{}, 'Move'), el('th',{}, 'Confessionals'), el('th',{}, 'Fantasy pts'));
+  tbl.appendChild(el('thead',{}, hr));
+  const tb = el('tbody',{});
+  rows.slice().sort((a,b)=>a.fin-b.fin || a.pre-b.pre).forEach(r=>{
+    const move = r.pre - r.fin;
+    const mv = move>0 ? ('▲ ' + move) : move<0 ? ('▼ ' + Math.abs(move)) : '＝';
+    const mvCol = move>0 ? '#4dd0a5' : move<0 ? '#ff5d7e' : 'var(--sand-dim)';
+    const nameCell = el('td',{ style:'text-align:left;white-space:nowrap' }, wrAvatar(r.c,26), ' ', r.short);
+    nameCell.style.display = 'flex'; nameCell.style.alignItems = 'center'; nameCell.style.gap = '8px';
+    tb.appendChild(el('tr',{}, nameCell,
+      el('td',{ style:'text-align:center' }, '#' + r.pre),
+      el('td',{ style:'text-align:center' }, finishLabel(r.id)),
+      el('td',{ style:'text-align:center;font-weight:700;color:'+mvCol }, mv),
+      el('td',{ style:'text-align:center' }, r.conf + ' (#' + r.confRank + ')'),
+      el('td',{ style:'text-align:center' }, r.pts==null ? '—' : r.pts + ' (#' + r.ptsRank + ')')));
+  });
+  tbl.appendChild(tb);
+  wrap.appendChild(el('div',{ style:'overflow-x:auto;border:1px solid var(--line);border-radius:12px' }, tbl));
+  wrap.appendChild(el('p',{ style:'margin:8px 0 0;font-size:0.74rem;color:var(--sand-dim)' }, 'Preseason = Survivor Tribes power rankings (before episode 1). Final = finish order. Confessionals = tracker counts, Eps 1–13. Fantasy pts = the castaway\'s own points before steals.'));
+  return wrap;
+}
+
+function slopeChart(rows){
+  const n = rows.length, rowH = 24, padT = 34, padB = 12, W = 560, xL = 150, xR = 400;
+  const H = padT + n*rowH + padB;
+  const yPre = r => padT + (r.pre-1) * rowH + rowH/2;
+  // final finish positions (ties share a row slot by order)
+  const byFin = rows.slice().sort((a,b)=>a.fin-b.fin || a.pre-b.pre);
+  const slot = {}; byFin.forEach((r,i)=>{ slot[r.id] = i; });
+  const yFin = r => padT + slot[r.id] * rowH + rowH/2;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('width','100%');
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','Slope chart of preseason power rank versus final finish for all 21 castaways');
+  svg.style.maxWidth = W + 'px';
+  svg.style.display = 'block';
+  const mk = (tag, attrs, text)=>{ const e = document.createElementNS(ns, tag); Object.keys(attrs||{}).forEach(k=> e.setAttribute(k, attrs[k])); if(text!=null) e.textContent = text; return e; };
+  svg.appendChild(mk('text',{ x:xL-12, y:16, 'text-anchor':'end', fill:'#c9bb98', 'font-size':'11', 'font-weight':'700' }, 'PRESEASON RANK'));
+  svg.appendChild(mk('text',{ x:xR+12, y:16, 'text-anchor':'start', fill:'#c9bb98', 'font-size':'11', 'font-weight':'700' }, 'FINAL FINISH'));
+  rows.slice().sort((a,b)=>a.pre-b.pre).forEach(r=>{
+    const move = r.pre - r.fin;
+    const col = move>0 ? '#4dd0a5' : move<0 ? '#ff5d7e' : '#8f8672';
+    const y1 = yPre(r), y2 = yFin(r);
+    const g = mk('g',{ tabindex:'0' });
+    g.appendChild(mk('title',{}, r.short + ': preseason #' + r.pre + ' → ' + finishLabel(r.id) + (move>0 ? ' (up ' + move + ')' : move<0 ? ' (down ' + Math.abs(move) + ')' : ' (as ranked)')));
+    g.appendChild(mk('line',{ x1:xL, y1:y1, x2:xR, y2:y2, stroke:col, 'stroke-width':'2', 'stroke-linecap':'round', opacity: Math.abs(move)>=5 ? '1' : '0.7' }));
+    g.appendChild(mk('circle',{ cx:xL, cy:y1, r:'4', fill:col, stroke:'#0f2119', 'stroke-width':'2' }));
+    g.appendChild(mk('circle',{ cx:xR, cy:y2, r:'4', fill:col, stroke:'#0f2119', 'stroke-width':'2' }));
+    g.appendChild(mk('text',{ x:xL-12, y:y1+4, 'text-anchor':'end', fill:'#ecdfc0', 'font-size':'12' }, '#' + r.pre + '  ' + r.short));
+    g.appendChild(mk('text',{ x:xR+12, y:y2+4, 'text-anchor':'start', fill:'#ecdfc0', 'font-size':'12' }, (r.fin===1?'1st':r.fin===2?'T-2nd':ordinal(r.fin)) + '  ' + r.short + (move>0?'  ▲'+move:move<0?'  ▼'+Math.abs(move):'')));
+    svg.appendChild(g);
+  });
+  const box = el('div',{ class:'card-box', style:'padding:10px 8px;overflow-x:auto' });
+  box.appendChild(svg);
   return box;
 }
 
