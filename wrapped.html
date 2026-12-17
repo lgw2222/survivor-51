@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Survivor 51 Wrapped</title>
+<meta name="claude:search" content="A tap-through story recap of Survivor 51 and its fantasy draft, in the style of a streaming year-in-review. Each screen shows one award or stat with animation and generated background music: confessional king, preseason ranking misses, votes against, the jury result and the final fantasy standings. Also known as Survivor Wrapped.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Survivor 51 Wrapped">
+<meta property="og:description" content="The whole season in a tap-through story: confessional king, preseason misses, the 9-0 jury and the fantasy league results.">
+<meta property="og:image" content="https://lgw2222.github.io/survivor-51/wrapped-card.png">
+<meta property="og:url" content="https://lgw2222.github.io/survivor-51/wrapped.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a1712">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: one jungle-night world, torch orange as the accent, tribe colors only for team chips.
+   Layout idea: a phone-shaped story column (full screen on phones), one big idea per screen. */
+:root{
+  --night:#0a1712;
+  --jungle:#123226;
+  --torch:#ff7a33;
+  --ember:#ffb347;
+  --sand:#f1e6c8;
+  --sand-dim:#c9bb98;
+  --bula:#ff7a33; --sainoi:#a07bff; --wai:#f0c93f; --goji:#4dd0a5;
+  --up:#4dd0a5; --down:#ff6b86;
+  --display:'Bebas Neue','Impact',sans-serif;
+  --body:'Outfit','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--night);color:var(--sand);font-family:var(--body);overflow:hidden;}
+body{display:flex;align-items:center;justify-content:center;}
+#story{position:relative;width:100%;height:100%;max-width:470px;max-height:880px;overflow:hidden;background:var(--night);user-select:none;-webkit-user-select:none;touch-action:pan-y;}
+@media (min-width:520px){ #story{height:min(100%,880px);border-radius:26px;box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.07);} }
+canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;}
+.bg{position:absolute;inset:0;z-index:0;transition:background 1s ease;}
+/* progress */
+#prog{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:4px;z-index:20;}
+#prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;position:relative;}
+#prog i b{position:absolute;inset:0;background:var(--sand);transform:scaleX(0);transform-origin:left;transition:transform .35s ease;}
+#prog i.done b{transform:scaleX(1);}
+#top{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 14px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:20;font-size:.72rem;letter-spacing:.14em;font-weight:700;color:var(--sand-dim);}
+#mute{pointer-events:auto;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);color:var(--sand);border-radius:999px;padding:6px 12px;font:600 .72rem var(--body);letter-spacing:.06em;cursor:pointer;}
+#mute:focus-visible,.btn:focus-visible{outline:2px solid var(--ember);outline-offset:2px;}
+/* slides */
+.slide{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;padding:84px 26px 70px;opacity:0;pointer-events:none;}
+.slide.on{opacity:1;pointer-events:auto;animation:slideIn .55s cubic-bezier(.2,.8,.2,1) both;}
+.slide.off{opacity:0;animation:slideOut .3s ease both;}
+@keyframes slideIn{from{opacity:0;transform:scale(1.06) translateY(18px);}to{opacity:1;transform:none;}}
+@keyframes slideOut{from{opacity:1;}to{opacity:0;transform:scale(.97);}}
+.slide .r{opacity:0;transform:translateY(22px);}
+.slide.on .r{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * .16s + .25s);}
+@keyframes rise{to{opacity:1;transform:none;}}
+.kick{font-size:.8rem;font-weight:800;letter-spacing:.22em;color:var(--ember);text-transform:uppercase;margin-bottom:10px;}
+.big{font-family:var(--display);line-height:.88;letter-spacing:.01em;text-wrap:balance;}
+.h1{font-size:clamp(3.6rem,17vw,5.8rem);}
+.h2{font-size:clamp(2.8rem,13vw,4.4rem);}
+.num{font-family:var(--display);font-size:clamp(6rem,30vw,9.5rem);line-height:.85;color:var(--torch);font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(255,122,51,.45);}
+.sub{font-size:1rem;line-height:1.4;color:var(--sand);max-width:34ch;margin-top:12px;text-wrap:pretty;}
+.dim{color:var(--sand-dim);}
+.small{font-size:.78rem;color:var(--sand-dim);margin-top:14px;line-height:1.4;}
+.grad{background:linear-gradient(135deg,#ffd27a,var(--torch) 55%,#e0402a);-webkit-background-clip:text;background-clip:text;color:transparent;}
+/* rows + bars */
+.rows{display:flex;flex-direction:column;gap:11px;margin-top:22px;}
+.row{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 .95rem var(--body);color:#10150f;border:2px solid rgba(255,255,255,.35);}
+.nm{font-weight:700;font-size:1rem;line-height:1.1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.chip{font-size:.62rem;font-weight:800;letter-spacing:.08em;padding:2px 7px;border-radius:999px;color:#10150f;}
+.val{font-family:var(--display);font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums;}
+.track{height:7px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden;}
+.bar{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--torch),var(--ember));transition:width 1.3s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * .12s + .5s);}
+.slide.on .bar{width:var(--w);}
+.up{color:var(--up);} .dn{color:var(--down);}
+.move{font-weight:800;font-size:1.05rem;white-space:nowrap;}
+.pill{display:inline-block;margin-top:16px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);font-size:.78rem;font-weight:600;background:rgba(0,0,0,.25);}
+/* jury */
+.jury{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin:26px 0 8px;}
+.jv{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font:700 .62rem var(--body);color:#10150f;transform:scale(0);}
+.slide.on .jv{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--k) * .2s + .6s);}
+@keyframes pop{from{transform:scale(0);}to{transform:scale(1);}}
+/* podium */
+.pod{display:flex;align-items:flex-end;gap:9px;height:300px;margin-top:24px;}
+.pc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+.pc .col{width:100%;border-radius:10px 10px 0 0;height:0;transition:height 1.4s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--k) * .35s + .5s);display:flex;align-items:flex-start;justify-content:center;padding-top:8px;}
+.slide.on .pc .col{height:var(--h);}
+.pc .pts{font-family:var(--display);font-size:1.7rem;line-height:1;margin-bottom:6px;color:var(--sand);}
+.pc .tn{font-weight:800;font-size:.9rem;margin-top:8px;}
+.pc .rk{font-family:var(--display);font-size:1.6rem;color:#10150f;opacity:.85;}
+.crown{font-size:1.6rem;margin-bottom:2px;}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;}
+.btn{pointer-events:auto;font:700 .9rem var(--body);padding:12px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:var(--sand);cursor:pointer;}
+.btn.p{background:linear-gradient(135deg,var(--torch),#e0402a);border-color:transparent;color:#1a0a04;}
+.hint{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:.72rem;letter-spacing:.18em;color:var(--sand-dim);z-index:20;animation:pulse 1.8s ease-in-out infinite;pointer-events:none;}
+@keyframes pulse{50%{opacity:.35;}}
+/* intro torch */
+.torch{width:110px;height:150px;margin:0 auto 18px;position:relative;}
+.flame{position:absolute;left:50%;top:0;width:64px;height:92px;margin-left:-32px;background:radial-gradient(60% 70% at 50% 70%,#fff2b0,#ffb347 40%,#e0402a 80%,transparent 82%);border-radius:50% 50% 45% 45%/65% 65% 35% 35%;filter:blur(1px);transform-origin:50% 90%;animation:flick 1.1s ease-in-out infinite alternate;}
+.flame.f2{width:40px;height:60px;margin-left:-20px;top:22px;background:radial-gradient(60% 70% at 50% 70%,#fff,#ffd27a 50%,transparent 80%);animation-duration:.8s;}
+@keyframes flick{0%{transform:scale(1,1) rotate(-2deg);}50%{transform:scale(.94,1.07) rotate(2deg);}100%{transform:scale(1.04,.96) rotate(-1deg);}}
+.stick{position:absolute;left:50%;bottom:0;width:14px;height:70px;margin-left:-7px;border-radius:4px;background:linear-gradient(90deg,#4a3220,#7a5636,#4a3220);}
+.wave{position:absolute;inset:auto 0 0 0;height:90px;opacity:.5;}
+@media (prefers-reduced-motion:reduce){
+  .slide.on,.slide.off,.slide .r,.slide.on .r,.slide.on .jv,.flame,.hint{animation:none !important;}
+  .slide .r,.jv{opacity:1;transform:none;}
+  .bar{transition:none;} .pc .col{transition:none;}
+}
+</style>
+</head>
+<body>
+<div id="story" role="application" aria-label="Survivor 51 Wrapped. Tap right to go forward, left to go back.">
+  <div class="bg" id="bg"></div>
+  <canvas id="fx"></canvas>
+  <div id="prog" aria-hidden="true"></div>
+  <div id="top"><span>SURVIVOR 51 · WRAPPED</span><button id="mute" type="button" aria-label="Turn music off">♪ MUSIC ON</button></div>
+  <div id="slides"></div>
+  <div class="hint" id="hint">TAP TO CONTINUE</div>
+</div>
+
+<script>
+/* ---------- DATA (all from the season: tracker counts, Survivor wiki, preseason power rankings, fantasy scoring) ---------- */
+const TEAM = { bula:{n:'Bula',c:'#ff7a33'}, sainoi:{n:'Sainoi',c:'#a07bff'}, wai:{n:'Wai',c:'#f0c93f'}, goji:{n:'Goji',c:'#4dd0a5'} };
+const WHO = {
+  Sharonda:'sainoi', Eric:'sainoi', Brady:'sainoi', Alexis:'sainoi', Linnea:'sainoi',
+  Devin:'goji', Mike:'goji', Rob:'goji', Kilby:'goji', 'Thien An':'goji',
+  Jelly:'wai', Maggie:'wai', Ori:'wai', Aaliyah:'wai', Ana:'wai', Kristin:'wai',
+  Cristian:'bula', Carter:'bula', Lewis:'bula', Jenna:'bula', Patt:'bula'
+};
+function av(name){
+  const t = TEAM[WHO[name]] || {c:'#c9bb98'};
+  const ini = name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  return '<div class="av" style="background:'+t.c+'">'+ini+'</div>';
+}
+function chip(name){ const t = TEAM[WHO[name]]; return t ? '<span class="chip" style="background:'+t.c+'">'+t.n.toUpperCase()+'</span>' : ''; }
+function row(name, valHtml, w, i, extra){
+  return '<div class="row r" style="--i:'+i+'">'+av(name)+'<div><div class="nm">'+name+' '+chip(name)+'</div>'+(w!=null?'<div class="track"><div class="bar" style="--w:'+w+'%;--i:'+i+'"></div></div>':'')+(extra?'<div class="dim" style="font-size:.78rem;margin-top:4px">'+extra+'</div>':'')+'</div><div class="val">'+valHtml+'</div></div>';
+}
+function cnt(to, fmt){ return '<span class="cnt" data-to="'+to+'" data-fmt="'+(fmt||'int')+'">0</span>'; }
+
+const BASE_SLIDES = [
+ { bg:'radial-gradient(120% 90% at 50% 0%,#3a1a0c 0%,#0a1712 62%)', hint:'TAP TO BEGIN', html:`
+   <div class="torch r" style="--i:0"><div class="flame"></div><div class="flame f2"></div><div class="stick"></div></div>
+   <div class="kick r" style="--i:1;text-align:center">The Fantasy Draft Edition</div>
+   <div class="big h1 grad r" style="--i:2;text-align:center">SURVIVOR<br>51<br>WRAPPED</div>
+   <p class="sub r dim" style="--i:3;text-align:center;margin-left:auto;margin-right:auto">Four teams. Twenty-one castaways. One season, in awards.</p>` },
+
+ { bg:'radial-gradient(100% 80% at 80% 10%,#1c4a38 0%,#0a1712 65%)', html:`
+   <div class="kick r" style="--i:0">The season in four numbers</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin-top:8px">
+     <div class="r" style="--i:1"><div class="num" style="font-size:clamp(4.5rem,22vw,7rem)">${cnt(21)}</div><div class="dim">castaways</div></div>
+     <div class="r" style="--i:2"><div class="num" style="font-size:clamp(4.5rem,22vw,7rem)">${cnt(13)}</div><div class="dim">episodes</div></div>
+     <div class="r" style="--i:3"><div class="num" style="font-size:clamp(4.5rem,22vw,7rem)">${cnt(4)}</div><div class="dim">fantasy teams</div></div>
+     <div class="r" style="--i:4"><div class="num" style="font-size:clamp(4.5rem,22vw,7rem)">${cnt(1)}</div><div class="dim">Sole Survivor</div></div>
+   </div>
+   <p class="sub r" style="--i:5">Let's see who the season actually belonged to.</p>` },
+
+ { bg:'radial-gradient(110% 80% at 20% 0%,#3d2a0a 0%,#0a1712 62%)', html:`
+   <div class="kick r" style="--i:0">🎥 Confessional King</div>
+   <div class="num r" style="--i:1">${cnt(73)}</div>
+   <div class="big h2 r" style="--i:2">Sharonda talked the most</div>
+   <p class="sub r" style="--i:3">73 confessionals across the season. The Sole Survivor also had the most to say.</p>
+   <div class="rows">
+     ${row('Sharonda','73',100,4)}${row('Devin','71',97,5)}${row('Jelly','69',95,6)}${row('Eric','55',75,7)}${row('Mike','44',60,8)}
+   </div>` },
+
+ { bg:'radial-gradient(110% 80% at 80% 0%,#4a1c0c 0%,#0a1712 62%)', html:`
+   <div class="kick r" style="--i:0">💥 Biggest single episode</div>
+   <div class="num r" style="--i:1">${cnt(16)}</div>
+   <div class="big h2 r" style="--i:2">confessionals in one episode</div>
+   <p class="sub r" style="--i:3">Sharonda in Episode 11: 16 of that episode's 51 confessionals, almost a third of the whole episode.</p>
+   <div class="rows">
+     ${row('Sharonda','16',100,4,'Episode 11')}${row('Sharonda','14',88,5,'Episode 13, the finale')}${row('Sharonda','9',56,6,'Episode 10')}
+   </div>` },
+
+ { bg:'radial-gradient(110% 80% at 50% 0%,#0f3a4a 0%,#0a1712 64%)', html:`
+   <div class="kick r" style="--i:0">⏱️ Screen time</div>
+   <div class="big h2 r" style="--i:1">The edit said Devin</div>
+   <p class="sub r" style="--i:2">Confessional time through Episode 12, from the community tracker (u/nintendolost).</p>
+   <div class="rows">
+     ${row('Devin','<span class="cnt" data-to="1284" data-fmt="mmss">0:00</span>',100,3)}
+     ${row('Jelly','<span class="cnt" data-to="1139" data-fmt="mmss">0:00</span>',89,4)}
+     ${row('Sharonda','<span class="cnt" data-to="1111" data-fmt="mmss">0:00</span>',87,5,'Quiet early, loud late')}
+   </div>
+   <p class="small r" style="--i:6">Sharonda's Episode 11 was 5:37, the most screen time anyone got in a single episode all season. She added 10:11 in Episodes 10 to 12, more than anyone else.</p>` },
+
+ { bg:'radial-gradient(110% 80% at 20% 0%,#1d3a12 0%,#0a1712 64%)', html:`
+   <div class="kick r" style="--i:0">📈 Beat the preseason rankings</div>
+   <div class="big h2 r" style="--i:1">The pundits missed these three</div>
+   <div class="rows">
+     <div class="row r" style="--i:2">${av('Devin')}<div><div class="nm">Devin ${chip('Devin')}</div><div class="dim" style="font-size:.8rem">Ranked #14 → finished 2nd</div></div><div class="move up">▲ ${cnt(12)}</div></div>
+     <div class="row r" style="--i:3">${av('Mike')}<div><div class="nm">Mike ${chip('Mike')}</div><div class="dim" style="font-size:.8rem">Ranked #17 → finished 5th</div></div><div class="move up">▲ ${cnt(12)}</div></div>
+     <div class="row r" style="--i:4">${av('Sharonda')}<div><div class="nm">Sharonda ${chip('Sharonda')}</div><div class="dim" style="font-size:.8rem">Ranked #10 → Sole Survivor</div></div><div class="move up">▲ ${cnt(9)}</div></div>
+   </div>
+   <p class="small r" style="--i:6">Preseason ranks are from the Survivor Tribes power rankings.</p>` },
+
+ { bg:'radial-gradient(110% 80% at 80% 0%,#4a1230 0%,#0a1712 64%)', html:`
+   <div class="kick r" style="--i:0">📉 Fell short</div>
+   <div class="big h2 r" style="--i:1">Ranked high. Went home early.</div>
+   <div class="rows">
+     <div class="row r" style="--i:2">${av('Aaliyah')}<div><div class="nm">Aaliyah ${chip('Aaliyah')}</div><div class="dim" style="font-size:.8rem">Ranked #7 → first one out</div></div><div class="move dn">▼ ${cnt(14)}</div></div>
+     <div class="row r" style="--i:3">${av('Jenna')}<div><div class="nm">Jenna ${chip('Jenna')}</div><div class="dim" style="font-size:.8rem">Ranked #5 → finished 17th</div></div><div class="move dn">▼ ${cnt(12)}</div></div>
+     <div class="row r" style="--i:4">${av('Rob')}<div><div class="nm">Rob ${chip('Rob')}</div><div class="dim" style="font-size:.8rem">Ranked #8 → finished 19th</div></div><div class="move dn">▼ ${cnt(11)}</div></div>
+   </div>
+   <div class="pill r" style="--i:5">The #1 preseason pick, Jelly, finished 4th</div>
+   <p class="small r" style="--i:6">Overall the preseason order matched the final order only loosely: a rank correlation of 0.27 (1.00 would be perfect).</p>` },
+
+ { bg:'radial-gradient(110% 80% at 50% 0%,#4a2a0c 0%,#0a1712 64%)', html:`
+   <div class="kick r" style="--i:0">🎯 Targets</div>
+   <div class="big h2 r" style="--i:1">Everyone got votes. Almost.</div>
+   <p class="sub r" style="--i:2">Votes against, counted the way the Survivor wiki counts them (revotes and negated votes included).</p>
+   <div class="rows">
+     ${row('Linnea','12',100,3,'Most votes against all season')}
+     ${row('Devin','10',83,4,'Still reached the final 3')}
+     ${row('Eric','10',83,5,'Also reached the final 3')}
+     ${row('Sharonda','0',0,6,'Not one vote cast against her. All game.')}
+   </div>` },
+
+ { bg:'radial-gradient(110% 80% at 50% 10%,#5a3d0c 0%,#0a1712 62%)', html:`
+   <div class="kick r" style="--i:0">⚖️ The jury</div>
+   <div class="num r" style="--i:1">9–0</div>
+   <div class="big h2 r" style="--i:2">Unanimous.</div>
+   <div class="jury">${[1,2,3,4,5,6,7,8,9].map(k=>`<div class="jv" style="--k:${k};background:linear-gradient(135deg,#ffd27a,#ff7a33)">S</div>`).join('')}</div>
+   <p class="sub r" style="--i:4">All nine jurors voted for Sharonda, and she never had a single vote cast against her all game. A perfect game.</p>` },
+
+ { key:'steal', bg:'radial-gradient(110% 80% at 20% 0%,#3a1a0c 0%,#0a1712 62%)', html:`
+   <div class="kick r" style="--i:0">🥷 Steal master</div>
+   <div class="big h2 r" style="--i:1">Bula had no one better than 7th</div>
+   <p class="sub r" style="--i:2">Their best own player was Cristian, who finished 7th. They stole their way to second anyway, and the steal of Sharonda in the finale paid the winner's bonus too.</p>
+   <div class="pill r" style="--i:3;border-color:${TEAM.bula.c};color:${TEAM.bula.c}">Bula · 128 points · 2nd</div>
+   <p class="small r" style="--i:4">Steals pay whatever the stolen castaway scores that week.</p>` },
+
+ { key:'standings', bg:'radial-gradient(110% 80% at 50% 0%,#2b1c4f 0%,#0a1712 64%)', html:`
+   <div class="kick r" style="--i:0">🏆 Final fantasy standings</div>
+   <div class="big h2 r" style="--i:1">Sainoi wins the league</div>
+   <div class="pod">
+     ${[['Goji',127,3,'58%','#4dd0a5'],['Sainoi',142,1,'100%','#a07bff'],['Bula',128,2,'66%','#ff7a33'],['Wai',115,4,'44%','#f0c93f']].map((t,i)=>`
+       <div class="pc"><div class="pts">${t[1]}</div>${t[2]===1?'<div class="crown">👑</div>':''}<div class="col" style="--h:${t[3]};--k:${[1,0,2,3][i]};background:${t[4]}"><span class="rk">${t[2]}</span></div><div class="tn" style="color:${t[4]}">${t[0]}</div></div>`).join('')}
+   </div>
+   <p class="small r" style="--i:5;text-align:center">Sainoi drafted two of the final three: Sharonda and Eric.</p>` },
+
+ { bg:'radial-gradient(120% 90% at 50% 20%,#5a2a0c 0%,#0a1712 64%)', last:true, html:`
+   <div class="kick r" style="--i:0;text-align:center">That's a wrap</div>
+   <div class="big h1 grad r" style="--i:1;text-align:center">SHARONDA<br>IS THE<br>SOLE SURVIVOR</div>
+   <p class="sub r" style="--i:2;text-align:center;margin-left:auto;margin-right:auto">Sainoi takes the fantasy league. Thanks for playing.</p>
+   <div class="btns r" style="--i:3;justify-content:center">
+     <button class="btn p" id="replay" type="button">↺ Watch again</button>
+     <button class="btn" id="copy" type="button">Copy recap</button>
+   </div>
+   <p class="small r" id="copied" style="--i:4;text-align:center;min-height:1.2em"></p>` }
+];
+
+/* ---------- LIVE FANTASY DATA ----------
+   When this page is opened from the GitHub Pages site it reads the league's scoring record
+   (same Firebase the app uses) and adds the fantasy slides. If that read is blocked (for
+   example inside a sandboxed preview) the deck simply keeps the fixed slides above. */
+const DB_URL = 'https://survivor-51-default-rtdb.firebaseio.com/tvDraft/scoring.json';
+const IDS = { carter:'Carter', patt:'Patt', cristian:'Cristian', jenna:'Jenna', lewis:'Lewis', brady:'Brady', eric:'Eric', alexis:'Alexis', linnea:'Linnea', sharonda:'Sharonda', maggie:'Maggie', ori:'Ori', jelly:'Jelly', aaliyah:'Aaliyah', ana:'Ana', kristin:'Kristin', rob:'Rob', devin:'Devin', kilby:'Kilby', mike:'Mike', 'thien-an':'Thien An' };
+const FINISH = { sharonda:1, devin:2, eric:2, jelly:4, mike:5, 'thien-an':6, cristian:7, carter:8, maggie:9, lewis:10, kilby:11, kristin:12, brady:13, ori:14, linnea:15, alexis:16, jenna:17, patt:18, rob:19, ana:20, aaliyah:21 };
+const TEAMS = [
+  { id:'t0', key:'bula',   picks:['carter','patt','cristian','jenna','lewis'] },
+  { id:'t1', key:'sainoi', picks:['brady','eric','alexis','linnea','sharonda'] },
+  { id:'t2', key:'wai',    picks:['maggie','ori','jelly','aaliyah','ana'] },
+  { id:'t3', key:'goji',   picks:['rob','devin','kilby','mike','thien-an'] }
+];
+const DRAFT_ORDER = ['carter','brady','maggie','rob','devin','ori','eric','patt','cristian','alexis','jelly','kilby','mike','aaliyah','linnea','jenna','lewis','sharonda','ana','thien-an'];
+/* the finale (Week 13 and 13B) exactly as the app applies it, so this page is right even before it is saved to the league */
+const F_ENTRIES = {
+  '13':  { sharonda:{ individual_reward:1, individual_immunity:1, survival:1 }, devin:{ survival:1 }, jelly:{ survival:1 }, eric:{ survival:1 } },
+  '13B': { eric:{ individual_immunity:1, top3:1, survival:1 }, devin:{ top3:1, survival:1 }, sharonda:{ top3:1, survival:1, winner:1 } }
+};
+const F_STEALS = { '13':[['t0','sharonda'],['t2','mike'],['t1','jelly'],['t3','devin']], '13B':[['t2','eric'],['t0','sharonda'],['t1','jelly'],['t3','devin']] };
+const F_ELIM = { mike:'13', jelly:'13B' };
+const DEFAULT_CATS = [['team_reward',1],['team_immunity',2],['given_advantage',2],['found_idol',5],['individual_reward',3],['individual_immunity',5],['advantage_used',5],['merge',2],['top3',5],['shot_in_dark',4],['survival',1]];
+
+function toObj(x){ if(Array.isArray(x)){ const o={}; x.forEach((v,i)=>{ if(v!=null) o[i]=v; }); return o; } return (x && typeof x==='object') ? x : {}; }
+function toList(x){ return Array.isArray(x) ? x.filter(Boolean) : Object.values(x||{}).filter(Boolean); }
+function computeFantasy(raw){
+  if(!raw || typeof raw !== 'object') return null;
+  let cats = toList(raw.categories).map(c=>({ key:c.key, weight:Number(c.weight)||0 }));
+  if(!cats.length) cats = DEFAULT_CATS.map(c=>({ key:c[0], weight:c[1] }));
+  if(!cats.some(c=>c.key==='winner')) cats.push({ key:'winner', weight:10 });
+  let weeks = toList(raw.weeks).map(String);
+  if(!weeks.length) weeks = ['1','2','3','4','5','6','7','8','9','10','11','12'];
+  if(!weeks.includes('13')) weeks.push('13');
+  if(!weeks.includes('13B')) weeks.splice(weeks.indexOf('13')+1, 0, '13B');
+  const entries = {};
+  const rawE = toObj(raw.entries);
+  Object.keys(rawE).forEach(w=>{ entries[w] = {}; const wk = toObj(rawE[w]); Object.keys(wk).forEach(c=>{ entries[w][c] = Object.assign({}, wk[c]); }); });
+  Object.keys(F_ENTRIES).forEach(w=>{ entries[w] = entries[w] || {}; Object.keys(F_ENTRIES[w]).forEach(c=>{ entries[w][c] = Object.assign({}, entries[w][c]||{}, F_ENTRIES[w][c]); }); });
+  const steals = {};
+  const rawS = toObj(raw.steals);
+  Object.keys(rawS).forEach(w=>{ steals[w] = toList(rawS[w]).map(x=>({ teamId:x.teamId, castawayId:x.castawayId })); });
+  Object.keys(F_STEALS).forEach(w=>{
+    const cur = steals[w] || (steals[w] = []);
+    F_STEALS[w].forEach(pr=>{ const i = cur.findIndex(x=>x.teamId===pr[0]); if(i>=0) cur[i] = { teamId:pr[0], castawayId:pr[1] }; else cur.push({ teamId:pr[0], castawayId:pr[1] }); });
+  });
+  const elim = Object.assign({}, toObj(raw.eliminated));
+  Object.keys(F_ELIM).forEach(c=>{ if(!elim[c]) elim[c] = F_ELIM[c]; });
+  const honorary = toObj(raw.honorary);
+  const isOut = (cid, w)=>{ const e = elim[cid]; if(!e) return false; const ei = weeks.indexOf(String(e)), wi = weeks.indexOf(String(w)); return ei>=0 && wi>=0 && wi>ei; };
+  const wp = (cid, w)=>{ if(isOut(cid,w)) return 0; const row = (entries[w]||{})[cid]; if(!row) return 0; return cats.reduce((sum,c)=> sum + (Number(row[c.key])||0)*c.weight, 0); };
+  const pts = {}, best = { pts:-1 };
+  Object.keys(IDS).forEach(cid=>{ pts[cid] = weeks.reduce((sum,w)=>{ const v = wp(cid,w); if(v > best.pts) Object.assign(best, { pts:v, cid, week:w }); return sum + v; }, 0); });
+  const teams = TEAMS.map(t=>{
+    const roster = t.picks.concat(toList(honorary[t.id]));
+    const own = roster.reduce((sum,c)=> sum + (pts[c]||0), 0);
+    let st = 0; weeks.forEach(w=>{ (steals[w]||[]).filter(x=>x.teamId===t.id).forEach(x=>{ st += x.castawayId ? wp(x.castawayId, w) : 0; }); });
+    return { t, key:t.key, own, st, total:own+st };
+  });
+  const sane = teams.every(x=> isFinite(x.total)) && teams.some(x=>x.total > 0);
+  if(!sane) return null;
+  const drafted = DRAFT_ORDER.map((cid,i)=>({ cid, pick:i+1, pts:pts[cid] })).sort((a,b)=>b.pts-a.pts);
+  drafted.forEach((r,i)=>{ r.rank = (i>0 && drafted[i-1].pts===r.pts) ? drafted[i-1].rank : i+1; r.value = r.pick - r.rank; });
+  return { pts, teams, drafted, best };
+}
+function nm(cid){ return IDS[cid] || cid; }
+function pctOf(v, mx){ return mx > 0 ? Math.max(4, Math.round(100*v/mx)) : 0; }
+function buildDeck(raw){
+  const F = computeFantasy(raw);
+  if(!F) return BASE_SLIDES.slice();
+  const bg = k=>({ top:'radial-gradient(110% 80% at 80% 0%,#4a2a0c 0%,#0a1712 62%)', mvp:'radial-gradient(110% 80% at 20% 0%,#123a2c 0%,#0a1712 62%)', bust:'radial-gradient(110% 80% at 80% 0%,#4a1230 0%,#0a1712 64%)', steal:'radial-gradient(110% 80% at 20% 0%,#3a1a0c 0%,#0a1712 62%)', stand:'radial-gradient(110% 80% at 50% 0%,#2b1c4f 0%,#0a1712 64%)' })[k];
+  const ranked = Object.keys(IDS).map(c=>({ cid:c, pts:F.pts[c] })).sort((a,b)=>b.pts-a.pts);
+  const cut = ranked[4].pts;
+  const top = ranked.filter((r,i)=> i<5 || (r.pts===cut && i<7));
+  const mx = top[0].pts;
+  const bw = F.best.pts > 0 ? (F.best.week==='13B' ? 'the finale' : 'Week '+F.best.week) : '';
+  const topSlide = { bg:bg('top'), html:`
+    <div class="kick r" style="--i:0">🔥 Top 5 fantasy scores</div>
+    <div class="big h2 r" style="--i:1">The season's best individual scorers</div>
+    <div class="rows">${top.map((r,i)=>row(nm(r.cid), cnt(r.pts), pctOf(r.pts,mx), i+2)).join('')}</div>
+    <p class="small r" style="--i:8">Each castaway's own points, before any steal bonuses.${bw ? ' Best single week: '+nm(F.best.cid)+', '+F.best.pts+' points in '+bw+'.' : ''}</p>` };
+  const order = F.teams.slice().sort((a,b)=>b.total-a.total);
+  const mvps = order.map(x=>{
+    const roster = x.t.picks.map(c=>({ cid:c, pts:F.pts[c] })).sort((a,b)=>b.pts-a.pts);
+    return { x, top:roster[0], low:roster[roster.length-1] };
+  });
+  const mvpSlide = { bg:bg('mvp'), html:`
+    <div class="kick r" style="--i:0">⭐ Team MVPs</div>
+    <div class="big h2 r" style="--i:1">The player who carried each team</div>
+    <div class="rows">${mvps.map((m,i)=>row(nm(m.top.cid), cnt(m.top.pts), null, i+2, 'MVP of '+TEAM[m.x.key].n+' · '+(m.top.cid===m.low.cid?'':'team bust was '+nm(m.low.cid)+' ('+m.low.pts+')'))).join('')}</div>
+    <p class="small r" style="--i:7">Points are the player's own, before steals.</p>` };
+  const busts = F.drafted.slice().sort((a,b)=>a.value-b.value || a.pts-b.pts).slice(0,3);
+  const stealsD = F.drafted.slice().sort((a,b)=>b.value-a.value || b.pts-a.pts).slice(0,3);
+  const draftRow = (r,i)=> row(nm(r.cid), cnt(r.pts), null, i, 'Drafted #'+r.pick+' → #'+r.rank+' scorer');
+  const bustSlide = { bg:bg('bust'), html:`
+    <div class="kick r" style="--i:0">🧊 Biggest busts</div>
+    <div class="big h2 r" style="--i:1">Picked early. Scored late.</div>
+    <div class="rows">${busts.map((r,i)=>draftRow(r,i+2)).join('')}</div>
+    <p class="small r" style="--i:6">Compares where each castaway was drafted (1 to 20) with where they ranked in fantasy points among the drafted players.</p>` };
+  const stealDraftSlide = { bg:bg('steal'), html:`
+    <div class="kick r" style="--i:0">💎 Best draft steals</div>
+    <div class="big h2 r" style="--i:1">Picked late. Scored big.</div>
+    <div class="rows">${stealsD.map((r,i)=>draftRow(r,i+2)).join('')}</div>` };
+  // steal master (dynamic)
+  const sm = F.teams.slice().sort((a,b)=>b.st-a.st)[0];
+  const smPos = order.findIndex(x=>x.key===sm.key)+1;
+  const bestOwn = sm.t.picks.slice().sort((a,b)=>FINISH[a]-FINISH[b])[0];
+  const stealSlide = { bg:bg('steal'), html:`
+    <div class="kick r" style="--i:0">🥷 Steal master</div>
+    <div class="big h2 r" style="--i:1">${TEAM[sm.key].n} stole the most</div>
+    <div class="num r" style="--i:2;font-size:clamp(5rem,26vw,8rem);color:${TEAM[sm.key].c}">+${cnt(sm.st)}</div>
+    <p class="sub r" style="--i:3">points taken from other teams' castaways. Their best own player was ${nm(bestOwn)}, who finished ${ordinalS(FINISH[bestOwn])}.</p>
+    <div class="pill r" style="--i:4;border-color:${TEAM[sm.key].c};color:${TEAM[sm.key].c}">${TEAM[sm.key].n} · ${sm.total} points · ${ordinalS(smPos)}</div>
+    <p class="small r" style="--i:5">Steals pay whatever the stolen castaway scores that week.</p>` };
+  // standings
+  const maxT = order[0].total;
+  const cols = [order[1], order[0], order[2], order[3]].filter(Boolean);
+  const standSlide = { bg:bg('stand'), html:`
+    <div class="kick r" style="--i:0">🏆 Final fantasy standings</div>
+    <div class="big h2 r" style="--i:1">${TEAM[order[0].key].n} wins the league</div>
+    <div class="pod">${cols.map((x,i)=>{ const pl = order.indexOf(x)+1; return `<div class="pc"><div class="pts">${x.total}</div>${pl===1?'<div class="crown">👑</div>':''}<div class="col" style="--h:${Math.round(100*x.total/maxT)}%;--k:${[1,0,2,3][i]};background:${TEAM[x.key].c}"><span class="rk">${pl}</span></div><div class="tn" style="color:${TEAM[x.key].c}">${TEAM[x.key].n}</div></div>`; }).join('')}</div>
+    <p class="small r" style="--i:5;text-align:center">Players plus steal bonuses, including the Sole Survivor +10.</p>` };
+  RECAP = ['🔥 SURVIVOR 51 WRAPPED','',
+    '👑 Sole Survivor: Sharonda (9–0 jury, 0 votes against her all game)',
+    '🎥 Confessional King: Sharonda (73)',
+    '🔥 Top fantasy scorer: '+nm(ranked[0].cid)+' ('+ranked[0].pts+')',
+    '🧊 Biggest bust: '+nm(busts[0].cid)+' (drafted #'+busts[0].pick+', #'+busts[0].rank+' scorer)','',
+    '🏆 Final fantasy standings:'].concat(order.map((x,i)=> (i+1)+'. '+TEAM[x.key].n+' '+x.total)).join('\n');
+  const out = [];
+  BASE_SLIDES.forEach(sl=>{
+    if(sl.key==='steal'){ out.push(topSlide, mvpSlide, bustSlide, stealDraftSlide, stealSlide); }
+    else if(sl.key==='standings'){ out.push(standSlide); }
+    else out.push(sl);
+  });
+  return out;
+}
+function ordinalS(n){ const s=['th','st','nd','rd'], v=n%100; return n + (s[(v-20)%10] || s[v] || s[0]); }
+const LIVE = { data:null, ready:null };
+LIVE.ready = new Promise(res=>{
+  let done = false; const fin = ()=>{ if(!done){ done = true; res(); } };
+  setTimeout(fin, 4500);
+  try{
+    fetch(DB_URL, { cache:'no-store' }).then(r=> r.ok ? r.json() : null).then(j=>{ if(j && typeof j==='object' && computeFantasy(j)) LIVE.data = j; }).catch(()=>{}).then(fin);
+  }catch(e){ fin(); }
+});
+
+/* ---------- STORY ENGINE ---------- */
+const $ = (s,r)=> (r||document).querySelector(s);
+const slidesEl = $('#slides'), prog = $('#prog'), bg = $('#bg'), hint = $('#hint');
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let idx = -1, started = false, busy = false;
+let SLIDES = BASE_SLIDES.slice(), slideEls = [], progEls = [];
+function mount(){
+  slidesEl.innerHTML = ''; prog.innerHTML = '';
+  SLIDES.forEach((sl,i)=>{
+    const d = document.createElement('section'); d.className = 'slide'; d.innerHTML = sl.html; d.setAttribute('aria-label','Slide '+(i+1)+' of '+SLIDES.length);
+    slidesEl.appendChild(d);
+    const p = document.createElement('i'); p.innerHTML = '<b></b>'; prog.appendChild(p);
+  });
+  slideEls = Array.from(slidesEl.children); progEls = Array.from(prog.children);
+}
+mount();
+
+function fmtVal(v, f){ if(f==='mmss'){ const m = Math.floor(v/60), s = Math.floor(v%60); return m+':'+String(s).padStart(2,'0'); } return String(Math.round(v)); }
+function runCounts(slide){
+  slide.querySelectorAll('.cnt').forEach(el=>{
+    const to = Number(el.dataset.to), f = el.dataset.fmt;
+    if(REDUCED){ el.textContent = fmtVal(to,f); return; }
+    el.textContent = fmtVal(0,f);
+    const t0 = performance.now() + 450, dur = 1400;
+    (function step(now){
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1-k, 3);
+      el.textContent = fmtVal(to*e, f);
+      if(k < 1) requestAnimationFrame(step); else el.textContent = fmtVal(to, f);
+    })(performance.now());
+  });
+}
+function go(n){
+  if(busy || n < 0 || n >= SLIDES.length || n === idx) return;
+  busy = true; setTimeout(()=>{ busy = false; }, 380);
+  const prev = slideEls[idx];
+  if(prev){ prev.classList.remove('on'); prev.classList.add('off'); setTimeout(()=>prev.classList.remove('off'), 320); }
+  const forward = n > idx;
+  idx = n;
+  const cur = slideEls[n];
+  cur.classList.remove('on'); void cur.offsetWidth;
+  cur.classList.add('on');
+  bg.style.background = SLIDES[n].bg;
+  progEls.forEach((p,i)=> p.classList.toggle('done', i <= n));
+  hint.textContent = SLIDES[n].hint || (SLIDES[n].last ? '' : 'TAP TO CONTINUE');
+  runCounts(cur);
+  Music.slide(n, forward, SLIDES.length);
+  Fx.burst((n === SLIDES.length-1 || SLIDES[n].key === 'standings') ? 'confetti' : 'embers');
+  const rp = $('#replay'); if(rp) rp.onclick = (e)=>{ e.stopPropagation(); go(0); };
+  const cp = $('#copy'); if(cp) cp.onclick = (e)=>{ e.stopPropagation(); copyRecap(); };
+}
+let booting = false;
+function next(){
+  if(!started){
+    if(booting) return; booting = true; Music.start();
+    const hold = setTimeout(()=>{ hint.textContent = 'LOADING THE LATEST SCORES…'; }, 500);
+    LIVE.ready.then(()=>{ clearTimeout(hold); started = true; if(LIVE.data){ SLIDES = buildDeck(LIVE.data); mount(); } idx = -1; go(0); booting = false; });
+    return;
+  }
+  go(idx+1);
+}
+function prevSlide(){ go(idx-1); }
+let RECAP = ['🔥 SURVIVOR 51 WRAPPED','',
+ '👑 Sole Survivor: Sharonda (9–0 jury, 0 votes against her all game)',
+ '🎥 Confessional King: Sharonda (73)',
+ '📈 Biggest risers vs. the preseason rankings: Devin ▲12, Mike ▲12, Sharonda ▲9',
+ '📉 Biggest fallers: Aaliyah ▼14, Jenna ▼12, Rob ▼11','',
+ '🏆 Final fantasy standings:','1. Sainoi 142','2. Bula 128','3. Goji 127','4. Wai 115'].join('\n');
+function copyRecap(){
+  const out = $('#copied');
+  const ok = ()=>{ out.textContent = 'Copied. Paste it anywhere.'; };
+  const fail = ()=>{ out.textContent = 'Could not copy automatically. Select the text from the share link instead.'; };
+  try{ navigator.clipboard.writeText(RECAP).then(ok, fail); }catch(e){ fail(); }
+}
+/* input: tap right = next, tap left third = back, swipe, keys */
+const story = $('#story');
+story.addEventListener('click', e=>{
+  if(e.target.closest('button')) return;
+  const r = story.getBoundingClientRect(), x = e.clientX - r.left;
+  if(started && x < r.width * 0.3) prevSlide(); else next();
+});
+let tx = null;
+story.addEventListener('touchstart', e=>{ tx = e.touches[0].clientX; }, {passive:true});
+story.addEventListener('touchend', e=>{
+  if(tx == null) return;
+  const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if(Math.abs(dx) > 60){ e.preventDefault && 0; if(dx < 0) next(); else prevSlide(); story.dataset.swiped = '1'; setTimeout(()=>delete story.dataset.swiped, 400); }
+}, {passive:true});
+story.addEventListener('click', e=>{ if(story.dataset.swiped){ e.stopImmediatePropagation(); } }, true);
+document.addEventListener('keydown', e=>{
+  if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter'){ if(e.target.tagName !== 'BUTTON'){ e.preventDefault(); next(); } }
+  else if(e.key === 'ArrowLeft'){ prevSlide(); }
+});
+$('#mute').addEventListener('click', e=>{ e.stopPropagation(); Music.toggle(); });
+
+/* ---------- BACKGROUND FX (embers + confetti) ---------- */
+const Fx = (()=>{
+  const cv = $('#fx'), cx = cv.getContext('2d'); let W = 0, H = 0, parts = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+  function size(){ const r = story.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; cx.setTransform(dpr,0,0,dpr,0,0); }
+  window.addEventListener('resize', size); size();
+  function ember(burst){ return { x: Math.random()*W, y: burst ? H*(.5+Math.random()*.5) : H+10, vx:(Math.random()-.5)*.4, vy:-(0.4+Math.random()*1.1), r:1+Math.random()*2.4, life:0, max:200+Math.random()*220, hue:20+Math.random()*28, type:'e' }; }
+  function conf(){ return { x: Math.random()*W, y:-10-Math.random()*H*.4, vx:(Math.random()-.5)*1.4, vy:1.4+Math.random()*2.2, r:4+Math.random()*5, rot:Math.random()*6, vr:(Math.random()-.5)*.3, life:0, max:320, c:['#ffd27a','#ff7a33','#a07bff','#4dd0a5','#f0c93f','#ff6b86'][Math.floor(Math.random()*6)], type:'c' }; }
+  function burst(kind){ if(REDUCED) return; const n = kind==='confetti' ? 90 : 26; for(let i=0;i<n;i++) parts.push(kind==='confetti' ? conf() : ember(true)); }
+  function tick(){
+    cx.clearRect(0,0,W,H);
+    if(!REDUCED && Math.random() < .35 && parts.length < 140) parts.push(ember(false));
+    parts = parts.filter(p=> p.life < p.max && p.y > -30 && p.y < H+30);
+    parts.forEach(p=>{
+      p.life++; p.x += p.vx; p.y += p.vy;
+      if(p.type === 'e'){ const a = Math.min(1, p.life/30) * (1 - p.life/p.max); cx.fillStyle = 'hsla('+p.hue+',100%,62%,'+(a*.8)+')'; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.3); cx.fill(); }
+      else { p.rot += p.vr; p.vx += Math.sin(p.life/18)*.02; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot); cx.fillStyle = p.c; cx.globalAlpha = 1 - p.life/p.max; cx.fillRect(-p.r/2, -p.r/3, p.r, p.r*.6); cx.restore(); }
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  return { burst };
+})();
+
+/* ---------- MUSIC (generated in the browser, no audio files) ---------- */
+const Music = (()=>{
+  let ctx = null, master = null, bus = null, timer = null, step = 0, nextT = 0, muted = false, playing = false, level = 0, melodyIdx = 2;
+  try{ muted = localStorage.getItem('s51wrap_muted') === '1'; }catch(e){}
+  const bpm = 92, sd = 60/bpm/2, root = 146.83;
+  const scale = [0,3,5,7,10,12,15,17];
+  const freq = d => root * Math.pow(2, scale[((d % scale.length)+scale.length)%scale.length]/12) * (d >= scale.length ? 2 : 1);
+  const btn = $('#mute');
+  function label(){ btn.textContent = muted ? '♪ MUSIC OFF' : '♪ MUSIC ON'; btn.setAttribute('aria-label', muted ? 'Turn music on' : 'Turn music off'); }
+  label();
+  function noiseBuf(){ const b = ctx.createBuffer(1, ctx.sampleRate*1, ctx.sampleRate), d = b.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; return b; }
+  let nb = null;
+  function init(){
+    if(ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return false;
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
+    const dl = ctx.createDelay(1); dl.delayTime.value = 60/bpm*.75; const fb = ctx.createGain(); fb.gain.value = .34; const wet = ctx.createGain(); wet.gain.value = .38;
+    dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master); bus.connect(dl);
+    nb = noiseBuf();
+    // drone: root + fifth, slowly breathing
+    [[root/2,'sawtooth',.05],[root*.75,'triangle',.05],[root,'sine',.06]].forEach(([f,t,g])=>{
+      const o = ctx.createOscillator(); o.type = t; o.frequency.value = f; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+      const gg = ctx.createGain(); gg.gain.value = g; o.connect(lp); lp.connect(gg); gg.connect(master); o.start();
+      const lfo = ctx.createOscillator(); lfo.frequency.value = .09 + Math.random()*.07; const lg = ctx.createGain(); lg.gain.value = 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    });
+    return true;
+  }
+  function drum(t, f0, g){
+    const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0*.38, t+.2);
+    e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t+.28); o.connect(e); e.connect(master); o.start(t); o.stop(t+.3);
+    const n = ctx.createBufferSource(); n.buffer = nb; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; const ne = ctx.createGain();
+    ne.gain.setValueAtTime(g*.22, t); ne.gain.exponentialRampToValueAtTime(.001, t+.06); n.connect(bp); bp.connect(ne); ne.connect(master); n.start(t); n.stop(t+.08);
+  }
+  function pluck(t, f, g){
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), e = ctx.createGain(); o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f*2;
+    e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g, t+.01); e.gain.exponentialRampToValueAtTime(.0001, t+.7);
+    o.connect(e); o2.connect(e); e.connect(bus); o.start(t); o2.start(t); o.stop(t+.75); o2.stop(t+.75);
+  }
+  function whoosh(t){
+    const n = ctx.createBufferSource(); n.buffer = nb; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3200, t+.35); const e = ctx.createGain();
+    e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(.35, t+.15); e.gain.exponentialRampToValueAtTime(.0001, t+.45); n.connect(bp); bp.connect(e); e.connect(master); n.start(t); n.stop(t+.5);
+  }
+  function gong(t){
+    [110,165,221,330].forEach((f,i)=>{ const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(.22/(i+1), t+.02); e.gain.exponentialRampToValueAtTime(.0001, t+3.2); o.connect(e); e.connect(master); o.start(t); o.stop(t+3.3); });
+  }
+  function sched(s, t){
+    const k = s % 16;
+    // tribal pattern: low drum on 0, 6, 10; lighter hits on 3, 8, 13
+    if(k===0) drum(t, 120, .9); if(k===6) drum(t, 105, .6); if(k===10) drum(t, 140, .7);
+    if(level>=1 && (k===3 || k===8 || k===13)) drum(t, 190, .32);
+    if(level>=2 && (k%2===0)) drum(t, 260, .14);
+    // melody: gentle random walk on the pentatonic scale
+    if(k%2===0 && Math.random() < .62){
+      melodyIdx += [-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]; melodyIdx = Math.max(0, Math.min(11, melodyIdx));
+      pluck(t, freq(melodyIdx+2), level>=2 ? .17 : .12);
+    }
+  }
+  function tick(){
+    if(!ctx || !playing) return;
+    while(nextT < ctx.currentTime + .25){ sched(step, nextT); nextT += sd; step++; }
+  }
+  function setGain(v){ if(!master) return; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(v, ctx.currentTime, .35); }
+  function start(){
+    if(muted) return;
+    try{ if(!init()) return; ctx.resume && ctx.resume(); playing = true; nextT = ctx.currentTime + .1; if(!timer) timer = setInterval(tick, 60); setGain(.55); }catch(e){}
+  }
+  function stop(){ playing = false; setGain(0); }
+  function toggle(){
+    muted = !muted; try{ localStorage.setItem('s51wrap_muted', muted ? '1' : '0'); }catch(e){}
+    label();
+    if(muted) stop(); else { start(); }
+  }
+  function slide(n, forward, total){
+    level = n <= 1 ? 0 : (n >= total-2 ? 2 : 1);
+    if(!ctx || muted) return;
+    try{ const t = ctx.currentTime + .02; whoosh(t); drum(t+.05, 90, .8); if(n === total-1 || n === total-2) gong(t+.1); }catch(e){}
+  }
+  document.addEventListener('visibilitychange', ()=>{ if(!ctx) return; if(document.hidden){ ctx.suspend && ctx.suspend(); } else if(!muted && started){ ctx.resume && ctx.resume(); } });
+  return { start, toggle, slide };
+})();
+
+/* first paint: show the intro slide frame (static) behind the "tap to begin" hint */
+bg.style.background = SLIDES[0].bg;
+slideEls[0].classList.add('on'); progEls[0].classList.add('done'); hint.textContent = 'TAP TO BEGIN';
+</script>
+</body>
+</html>

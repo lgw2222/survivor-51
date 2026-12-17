@@ -629,7 +629,7 @@ table.wk-grid tr.teamrow td.nm{color:var(--torch)}
 <footer class="note">
   <div class="beach-strip" aria-hidden="true">🥥&nbsp;&nbsp;🗿&nbsp;&nbsp;🐚&nbsp;&nbsp;🎋&nbsp;&nbsp;🐚&nbsp;&nbsp;🗿&nbsp;&nbsp;🥥</div>
   Built for a friends &amp; family Survivor 51 fantasy draft. Bios &amp; photos via official CBS/press cast reveal. Not affiliated with CBS, Paramount, or Survivor.
-  <div style="margin-top:6px;opacity:0.55;font-size:0.68rem;">Build 2026-12-17 (final results + Wrapped) &mdash; if this looks out of date on your phone, hard-refresh or clear your browser cache.</div>
+  <div style="margin-top:6px;opacity:0.55;font-size:0.68rem;">Build 2026-12-17b (final results + Wrapped + times) &mdash; if this looks out of date on your phone, hard-refresh or clear your browser cache.</div>
 </footer>
 
 <!-- Profile Modal -->
@@ -3940,7 +3940,7 @@ function stashScoringHistory(snapshot, reason){
    Plus a guard that refuses any save that would erase most of the scores
    unless it's an explicit, confirmed Reset/Restore. */
 let lastRemoteScoring = null;   // last copy seen from the cloud (normalized)
-const APP_BUILD = '2026-12-17a';
+const APP_BUILD = '2026-12-17b';
 let syncHash = '';
 /* Short fingerprint of the scores this device is showing (zeros ignored).
    If the phone and the computer show the same code in the bottom-left pill,
@@ -7117,7 +7117,10 @@ const CONFESSIONAL_SEED_TIMES = { '1': {
 }, '3': {
   devin:178, lewis:81, carter:215, brady:92, kilby:88, jelly:14, jenna:8, eric:54, sharonda:15, ori:62,
   kristin:11, linnea:21, alexis:30, 'thien-an':43, maggie:32, mike:10, cristian:0, patt:16, rob:55
-}, '4': { devin:83, jelly:154, lewis:38, kilby:82, brady:47, carter:43, eric:92, maggie:18, sharonda:43, ori:38, kristin:59, 'thien-an':32, mike:50, cristian:32, linnea:26, alexis:34, jenna:100 }, '5': { devin:49, jelly:67, lewis:94, kilby:84, brady:49, carter:0, eric:23, maggie:105, sharonda:16, ori:29, kristin:16, 'thien-an':26, mike:8, cristian:31, linnea:34, alexis:125 }, '6': { devin:155, jelly:128, lewis:76, sharonda:83, carter:32, eric:83, mike:125, maggie:13, cristian:61, 'thien-an':11, kilby:28, kristin:104, brady:69, ori:150 }, '7': { devin:41, jelly:113, lewis:18, sharonda:99, carter:18, eric:52, mike:69, maggie:73, cristian:12, 'thien-an':26, kilby:70, kristin:62, brady:96 }, '8': { devin:17, jelly:73, lewis:48, sharonda:73, carter:96, eric:37, mike:62, maggie:39, cristian:161, 'thien-an':47, kilby:58, kristin:41 }, '9': { devin:198, jelly:126, eric:81, sharonda:48, carter:40, cristian:104, mike:20, maggie:38, 'thien-an':47, lewis:118 }};
+}, '4': { devin:83, jelly:154, lewis:38, kilby:82, brady:47, carter:43, eric:92, maggie:18, sharonda:43, ori:38, kristin:59, 'thien-an':32, mike:50, cristian:32, linnea:26, alexis:34, jenna:100 }, '5': { devin:49, jelly:67, lewis:94, kilby:84, brady:49, carter:0, eric:23, maggie:105, sharonda:16, ori:29, kristin:16, 'thien-an':26, mike:8, cristian:31, linnea:34, alexis:125 }, '6': { devin:155, jelly:128, lewis:76, sharonda:83, carter:32, eric:83, mike:125, maggie:13, cristian:61, 'thien-an':11, kilby:28, kristin:104, brady:69, ori:150 }, '7': { devin:41, jelly:113, lewis:18, sharonda:99, carter:18, eric:52, mike:69, maggie:73, cristian:12, 'thien-an':26, kilby:70, kristin:62, brady:96 }, '8': { devin:17, jelly:73, lewis:48, sharonda:73, carter:96, eric:37, mike:62, maggie:39, cristian:161, 'thien-an':47, kilby:58, kristin:41 }, '9': { devin:198, jelly:126, eric:81, sharonda:48, carter:40, cristian:104, mike:20, maggie:38, 'thien-an':47, lewis:118 },
+  '10': { devin:103, jelly:31, sharonda:174, eric:0, mike:161, 'thien-an':65, cristian:92, carter:105, maggie:57 },
+  '11': { devin:110, jelly:151, sharonda:337, eric:141, mike:60, 'thien-an':39, cristian:148 },
+  '12': { devin:146, jelly:112, sharonda:100, eric:120, mike:96, 'thien-an':50 }};
 // Ep1 Aaliyah voted out, Ep2 Ana voted out, Ep3 Patt voted out and Rob quit, Ep4 Jenna, Ep5 Alexis + Linnea (double elimination).
 const CONFESSIONAL_SEED_ELIM = { aaliyah:'1', ana:'2', patt:'3', rob:'3', jenna:'4', alexis:'5', linnea:'5', ori:'6', brady:'7', kilby:'8', kristin:'8', lewis:'9', maggie:'10', carter:'10', cristian:'11', 'thien-an':'12', mike:'13', jelly:'13' };
 /* Confessional COUNTS (how many confessionals, not minutes) from the
@@ -8411,6 +8414,58 @@ function wrTop(rows, key, opt){
   return { value: best, rows: list.filter(r=> r[key]===best) };
 }
 
+
+function wrDraftInfo(d){
+  const log = draftPickLog(d.source);
+  const pickNo = {}; log.forEach(p=>{ pickNo[p.castawayId] = p.pickNo; });
+  const drafted = d.rows.filter(r=> pickNo[r.id] != null && r.pts != null).sort((a,b)=> b.pts - a.pts);
+  drafted.forEach((r,i)=>{ r.ptsRankD = (i>0 && drafted[i-1].pts===r.pts) ? drafted[i-1].ptsRankD : i+1; r.pickNo = pickNo[r.id]; r.value = r.pickNo - r.ptsRankD; });
+  return drafted;
+}
+function wrTop5Card(d){
+  const wrap = el('div',{});
+  if(!d.scoring) return wrap;
+  const sorted = d.rows.filter(r=>r.pts!=null).sort((a,b)=> b.pts-a.pts);
+  if(!sorted.length) return wrap;
+  const cut = sorted[Math.min(4, sorted.length-1)].pts;
+  const top = sorted.filter((r,i)=> i<5 || (r.pts===cut && i<8));
+  wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '🔥 Top 5 fantasy scores'));
+  top.forEach((r,i)=>{
+    const tc = r.team ? r.team.color : 'var(--sand-dim)';
+    wrap.appendChild(el('div',{ class:'lb-row ' + (i===0?'r1':i===1?'r2':i===2?'r3':'') },
+      el('div',{ class:'lb-rank' }, String(i+1)),
+      wrAvatar(r.c, 40),
+      el('div',{ class:'lb-info', style:'margin-left:10px' },
+        el('div',{ class:'lb-name' }, r.short),
+        el('div',{ class:'lb-sub', style:'color:'+tc }, (r.team ? r.team.name : '—') + ' · ' + finishLabel(r.id))),
+      el('div',{ class:'lb-pts' }, el('b',{}, String(r.pts)), el('span',{}, 'pts'))));
+  });
+  wrap.appendChild(el('p',{ style:'margin:6px 0 0;font-size:0.74rem;color:var(--sand-dim)' }, "A castaway's own points for the season, before any steal bonuses."));
+  return wrap;
+}
+function wrBustCard(d){
+  const wrap = el('div',{});
+  if(!d.scoring) return wrap;
+  const drafted = wrDraftInfo(d);
+  if(!drafted.length) return wrap;
+  const busts = drafted.slice().sort((a,b)=> a.value-b.value || a.pts-b.pts).slice(0,3);
+  const steals = drafted.slice().sort((a,b)=> b.value-a.value || b.pts-a.pts).slice(0,3);
+  const block = (title, list)=>{
+    wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, title));
+    list.forEach(r=>{
+      wrap.appendChild(el('div',{ class:'lb-row' },
+        wrAvatar(r.c, 40),
+        el('div',{ class:'lb-info', style:'margin-left:10px' },
+          el('div',{ class:'lb-name' }, r.short),
+          el('div',{ class:'lb-sub', style:'color:'+(r.team?r.team.color:'var(--sand-dim)') }, (r.team?r.team.name:'—') + ' · drafted #' + r.pickNo + ' → #' + r.ptsRankD + ' scorer')),
+        el('div',{ class:'lb-pts' }, el('b',{}, String(r.pts)), el('span',{}, 'pts'))));
+    });
+  };
+  block('🧊 Biggest busts (drafted high, scored low)', busts);
+  block('💎 Best draft steals (drafted late, scored high)', steals);
+  return wrap;
+}
+
 function wrappedSubnav(){
   const nav = el('div',{ class:'subtabs' });
   [['highlights','🎁 Wrapped'],['winners','🏆 Winners'],['prepost','📈 Pre vs. Final']].forEach(pair=>{
@@ -8450,6 +8505,11 @@ function wrappedHighlights(d){
   hero.appendChild(el('div',{ class:'wr-hero-k' }, 'SURVIVOR 51'));
   hero.appendChild(el('div',{ class:'wr-hero-t' }, 'WRAPPED'));
   hero.appendChild(el('div',{ class:'wr-hero-s' }, 'The season, in awards. 21 castaways, 4 teams, 1 Sole Survivor.'));
+  const storyLink = el('a',{ href:'wrapped.html', target:'_blank', rel:'noopener', class:'btn primary', style:'display:inline-block;margin-top:12px;text-decoration:none' }, '▶ Open the shareable story');
+  hero.appendChild(storyLink);
+  const copyLink = el('button',{ class:'btn', style:'margin:12px 0 0 8px' }, '🔗 Copy share link');
+  copyLink.addEventListener('click', ()=> copyToClipboard(new URL('wrapped.html', location.href).href));
+  hero.appendChild(copyLink);
   if(winner){
     const row = el('div',{ style:'display:flex;align-items:center;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap' });
     row.appendChild(wrAvatar(winner, 64));
@@ -8469,7 +8529,7 @@ function wrappedHighlights(d){
   if(cKing) grid.appendChild(wrAward('🎥','Confessional King',cKing.rows.map(r=>r.c), cKing.value + ' confessionals', 'Most confessionals all season (tracker counts, Eps 1–13).'));
 
   const tKing = wrTop(rows.filter(r=>r.timeS>0),'timeS');
-  if(tKing) grid.appendChild(wrAward('⏱️','Most Screen Time',tKing.rows.map(r=>r.c), Math.round(tKing.value/60) + ' min of confessional time','Total time from the timed episodes (Eps 1–10).'));
+  if(tKing) grid.appendChild(wrAward('⏱️','Most Screen Time',tKing.rows.map(r=>r.c), Math.round(tKing.value/60) + ' min of confessional time','Total confessional time across the timed episodes (Eps 1–12; the tracker has no Ep 13 yet).'));
 
   const bigEp = wrTop(rows,'confBest');
   if(bigEp) grid.appendChild(wrAward('💥','Biggest Single Episode',bigEp.rows.map(r=>r.c), bigEp.value + ' confessionals in Ep ' + bigEp.rows[0].confBestEp, 'The most confessionals anyone got in one episode.'));
@@ -8554,6 +8614,7 @@ function wrappedHighlights(d){
   grid.appendChild(perfect);
 
   wrap.appendChild(grid);
+  wrap.appendChild(wrTop5Card(d));
 
   const copy = el('button',{ class:'btn', style:'margin-top:18px' }, '📋 Copy the recap as text');
   copy.addEventListener('click', ()=> copyToClipboard(wrappedRecapText(d)));
@@ -8596,6 +8657,7 @@ function wrappedWinners(d){
       el('div',{ class:'lb-pts' }, el('b',{}, String(x.total)), el('span',{}, 'pts'))));
   });
 
+  wrap.appendChild(wrTop5Card(d));
   wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '🌴 Winner of each team (team MVP)'));
   const tg = el('div',{ class:'wr-grid' });
   totals.forEach(x=>{
@@ -8605,10 +8667,14 @@ function wrappedWinners(d){
     card.appendChild(el('div',{ class:'wr-faces' }, wrAvatar(top.c, 56)));
     card.appendChild(el('div',{ class:'wr-award-n' }, top.c.short));
     card.appendChild(el('div',{ class:'wr-award-s' }, top.pts + ' pts · ' + finishLabel(top.c.id)));
+    const drafted = x.players.filter(p=> (x.t.picks||[]).indexOf(p.c.id) >= 0);
+    const low = drafted.length ? drafted[drafted.length-1] : null;
+    if(low && low.c.id !== top.c.id) card.appendChild(el('div',{ class:'wr-award-sub', style:'color:#ff8fa6' }, '🧊 Bust: ' + low.c.short + ' (' + low.pts + ' pts)'));
     card.appendChild(el('div',{ class:'wr-award-sub' }, x.players.map(p=>p.c.short + ' ' + p.pts).join(' · ')));
     tg.appendChild(card);
   });
   wrap.appendChild(tg);
+  wrap.appendChild(wrBustCard(d));
 
   wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '🎖️ Category winners'));
   const tbl = el('table',{ class:'score-table' });
