@@ -629,7 +629,7 @@ table.wk-grid tr.teamrow td.nm{color:var(--torch)}
 <footer class="note">
   <div class="beach-strip" aria-hidden="true">🥥&nbsp;&nbsp;🗿&nbsp;&nbsp;🐚&nbsp;&nbsp;🎋&nbsp;&nbsp;🐚&nbsp;&nbsp;🗿&nbsp;&nbsp;🥥</div>
   Built for a friends &amp; family Survivor 51 fantasy draft. Bios &amp; photos via official CBS/press cast reveal. Not affiliated with CBS, Paramount, or Survivor.
-  <div style="margin-top:6px;opacity:0.55;font-size:0.68rem;">Build 2026-12-17b (final results + Wrapped + times) &mdash; if this looks out of date on your phone, hard-refresh or clear your browser cache.</div>
+  <div style="margin-top:6px;opacity:0.55;font-size:0.68rem;">Build 2026-12-17c (final results + Wrapped + times) &mdash; if this looks out of date on your phone, hard-refresh or clear your browser cache.</div>
 </footer>
 
 <!-- Profile Modal -->
@@ -8443,6 +8443,65 @@ function wrTop5Card(d){
   wrap.appendChild(el('p',{ style:'margin:6px 0 0;font-size:0.74rem;color:var(--sand-dim)' }, "A castaway's own points for the season, before any steal bonuses."));
   return wrap;
 }
+
+function wrTeamWeeks(d){
+  const wrap = el('div',{});
+  if(!d.scoring) return wrap;
+  const scoring = d.scoring, teams = d.source.teams;
+  const weeks = (scoring.weeks||[]).filter(w=> true);
+  const data = teams.map(t=>{
+    const roster = teamScoringRoster(scoring, t);
+    let c = 0; const wk = [], cum = [];
+    weeks.forEach(w=>{ const v = teamWeekPoints(scoring, roster, w) + stealBonusForWeek(scoring, t.id, w); c += v; wk.push(v); cum.push(c); });
+    let bi = 0; wk.forEach((v,i)=>{ if(v>wk[bi]) bi = i; });
+    return { t, wk, cum, best:wk[bi], bestWeek:weeks[bi] };
+  });
+  const leaders = weeks.map((w,i)=>{ const mx = Math.max.apply(null, data.map(x=>x.cum[i])); return data.filter(x=>x.cum[i]===mx).map(x=>x.t.id); });
+  data.forEach(x=>{ x.led = leaders.filter(l=>l.indexOf(x.t.id)>=0).length; });
+  wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '📈 Week by week: ups, downs and who led'));
+  // summary cards
+  const grid = el('div',{ class:'wr-grid' });
+  data.slice().sort((a,b)=>b.best-a.best).forEach(x=>{
+    const card = el('div',{ class:'card-box wr-award' });
+    card.appendChild(el('div',{ class:'wr-award-t', style:'color:'+x.t.color }, x.t.name));
+    card.appendChild(el('div',{ class:'wr-award-n' }, x.best + ' pts'));
+    card.appendChild(el('div',{ class:'wr-award-s' }, 'Best week: ' + x.bestWeek));
+    card.appendChild(el('div',{ class:'wr-award-sub' }, 'Led after ' + x.led + ' of ' + weeks.length + ' weeks'));
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  // line chart of running totals
+  const ns = 'http://www.w3.org/2000/svg', W = 560, H = 260, padL = 30, padR = 70, padT = 14, padB = 22;
+  const maxC = Math.max.apply(null, data.map(x=>x.cum[x.cum.length-1] || 0)) || 1;
+  const X = i=> padL + (W-padL-padR) * (weeks.length>1 ? i/(weeks.length-1) : 0), Y = v=> H-padB - (H-padT-padB) * v/maxC;
+  const svg = document.createElementNS(ns,'svg'); svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('width','100%'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Running point total for each team by week'); svg.style.maxWidth = W+'px'; svg.style.display='block'; svg.style.margin='8px 0';
+  const mk = (tag, attrs, text)=>{ const e = document.createElementNS(ns, tag); Object.keys(attrs||{}).forEach(k=> e.setAttribute(k, attrs[k])); if(text!=null) e.textContent = text; return e; };
+  [0,.25,.5,.75,1].forEach(f=>{ const y = Y(maxC*f); svg.appendChild(mk('line',{ x1:padL, x2:W-padR, y1:y, y2:y, stroke:'rgba(255,255,255,.09)' })); svg.appendChild(mk('text',{ x:padL-4, y:y+3, 'text-anchor':'end', fill:'#8f8672', 'font-size':'10' }, String(Math.round(maxC*f)))); });
+  weeks.forEach((w,i)=>{ if(i===0 || i===weeks.length-1 || i%3===0) svg.appendChild(mk('text',{ x:X(i), y:H-6, 'text-anchor':'middle', fill:'#8f8672', 'font-size':'10' }, w)); });
+  const ends = data.map(x=>({ x, y:Y(x.cum[x.cum.length-1]||0) })).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<ends.length;i++){ if(ends[i].y-ends[i-1].y < 14) ends[i].y = ends[i-1].y + 14; }
+  data.forEach(x=>{
+    svg.appendChild(mk('path',{ d:x.cum.map((v,i)=> (i?'L':'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' '), fill:'none', stroke:x.t.color, 'stroke-width':'3', 'stroke-linecap':'round', 'stroke-linejoin':'round' }));
+  });
+  ends.forEach(o=> svg.appendChild(mk('text',{ x:X(weeks.length-1)+8, y:o.y+4, fill:o.x.t.color, 'font-size':'12', 'font-weight':'700' }, o.x.t.name + ' ' + (o.x.cum[o.x.cum.length-1]||0))));
+  wrap.appendChild(el('div',{ style:'border:1px solid var(--line);border-radius:12px;padding:8px 10px' }, svg));
+  // table: weekly points (running total)
+  const tbl = el('table',{ class:'score-table', style:'min-width:420px' });
+  tbl.appendChild(el('thead',{}, el('tr',{}, el('th',{ style:'text-align:left' }, 'Week'), ...data.map(x=> el('th',{ style:'color:'+x.t.color }, x.t.name)))));
+  const tb = el('tbody',{});
+  weeks.forEach((w,i)=>{
+    const lead = leaders[i];
+    tb.appendChild(el('tr',{}, el('td',{ style:'text-align:left' }, w), ...data.map(x=>{
+      const isL = lead.indexOf(x.t.id)>=0;
+      return el('td',{ style:'text-align:center;' + (isL ? 'font-weight:700;background:rgba(255,179,71,.10)' : '') + (x.wk[i]===x.best ? ';color:var(--ember)' : '') }, x.wk[i] + ' (' + x.cum[i] + ')' + (isL ? ' 👑' : ''));
+    })));
+  });
+  tbl.appendChild(tb);
+  wrap.appendChild(el('div',{ style:'overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px' }, tbl));
+  wrap.appendChild(el('p',{ style:'margin:8px 0 0;font-size:0.74rem;color:var(--sand-dim)' }, 'Each cell is that week\'s team points including steals, with the running total in brackets. 👑 = top running total that week (ties share it); orange = the team\'s best week.'));
+  return wrap;
+}
+
 function wrBustCard(d){
   const wrap = el('div',{});
   if(!d.scoring) return wrap;
@@ -8657,6 +8716,7 @@ function wrappedWinners(d){
       el('div',{ class:'lb-pts' }, el('b',{}, String(x.total)), el('span',{}, 'pts'))));
   });
 
+  wrap.appendChild(wrTeamWeeks(d));
   wrap.appendChild(wrTop5Card(d));
   wrap.appendChild(el('h3',{ style:'margin:26px 0 10px' }, '🌴 Winner of each team (team MVP)'));
   const tg = el('div',{ class:'wr-grid' });

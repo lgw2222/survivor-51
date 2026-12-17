@@ -3,7 +3,7 @@
    index.html (so a new upload shows up immediately and nobody is stuck on an
    old cached copy); the cached copy is only used when the phone is offline.
    Firebase, Google Fonts and other outside hosts are never touched. */
-const CACHE = 'survivor51-shell-v4';
+const CACHE = 'survivor51-shell-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

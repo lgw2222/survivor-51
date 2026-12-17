@@ -103,6 +103,17 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
 @keyframes flick{0%{transform:scale(1,1) rotate(-2deg);}50%{transform:scale(.94,1.07) rotate(2deg);}100%{transform:scale(1.04,.96) rotate(-1deg);}}
 .stick{position:absolute;left:50%;bottom:0;width:14px;height:70px;margin-left:-7px;border-radius:4px;background:linear-gradient(90deg,#4a3220,#7a5636,#4a3220);}
 .wave{position:absolute;inset:auto 0 0 0;height:90px;opacity:.5;}
+svg.chart{width:100%;height:auto;display:block;margin-top:14px;overflow:visible;}
+.ln{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.6s cubic-bezier(.4,.1,.2,1);transition-delay:.7s;}
+.slide.on .ln{stroke-dashoffset:0;}
+.mini{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:6px;}
+.mini i{flex:1;display:block;border-radius:2px 2px 0 0;background:rgba(255,255,255,.22);height:0;transition:height .9s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*.12s + .6s + var(--k)*.04s);}
+.slide.on .mini i{height:var(--bh);}
+.mini i.pk{background:var(--c);}
+@media (prefers-reduced-motion:reduce){ .ln{transition:none;stroke-dashoffset:0;} .mini i{transition:none;height:var(--bh);} }
+body.rec{display:block;}
+body.rec #story{width:470px !important;height:880px !important;max-width:none !important;max-height:none !important;border-radius:0 !important;box-shadow:none !important;transform:scale(2);transform-origin:0 0;}
+body.rec #mute,body.rec .hint,body.rec .btns,body.rec #copied{display:none !important;}
 @media (prefers-reduced-motion:reduce){
   .slide.on,.slide.off,.slide .r,.slide.on .r,.slide.on .jv,.flame,.hint{animation:none !important;}
   .slide .r,.jv{opacity:1;transform:none;}
@@ -310,11 +321,21 @@ function computeFantasy(raw){
     let st = 0; weeks.forEach(w=>{ (steals[w]||[]).filter(x=>x.teamId===t.id).forEach(x=>{ st += x.castawayId ? wp(x.castawayId, w) : 0; }); });
     return { t, key:t.key, own, st, total:own+st };
   });
+  const wkly = { weeks:weeks.slice(), week:{}, cum:{} };
+  TEAMS.forEach(t=>{
+    const roster = t.picks.concat(toList(honorary[t.id]));
+    let c = 0; wkly.week[t.key] = []; wkly.cum[t.key] = [];
+    weeks.forEach(w=>{
+      let v = roster.reduce((sum,cid)=> sum + wp(cid,w), 0);
+      (steals[w]||[]).filter(x=>x.teamId===t.id).forEach(x=>{ v += x.castawayId ? wp(x.castawayId, w) : 0; });
+      c += v; wkly.week[t.key].push(v); wkly.cum[t.key].push(c);
+    });
+  });
   const sane = teams.every(x=> isFinite(x.total)) && teams.some(x=>x.total > 0);
   if(!sane) return null;
   const drafted = DRAFT_ORDER.map((cid,i)=>({ cid, pick:i+1, pts:pts[cid] })).sort((a,b)=>b.pts-a.pts);
   drafted.forEach((r,i)=>{ r.rank = (i>0 && drafted[i-1].pts===r.pts) ? drafted[i-1].rank : i+1; r.value = r.pick - r.rank; });
-  return { pts, teams, drafted, best };
+  return { pts, teams, drafted, best, wkly };
 }
 function nm(cid){ return IDS[cid] || cid; }
 function pctOf(v, mx){ return mx > 0 ? Math.max(4, Math.round(100*v/mx)) : 0; }
@@ -365,6 +386,45 @@ function buildDeck(raw){
     <p class="sub r" style="--i:3">points taken from other teams' castaways. Their best own player was ${nm(bestOwn)}, who finished ${ordinalS(FINISH[bestOwn])}.</p>
     <div class="pill r" style="--i:4;border-color:${TEAM[sm.key].c};color:${TEAM[sm.key].c}">${TEAM[sm.key].n} · ${sm.total} points · ${ordinalS(smPos)}</div>
     <p class="small r" style="--i:5">Steals pay whatever the stolen castaway scores that week.</p>` };
+  // week-by-week race
+  const WK = F.wkly, keys = TEAMS.map(t=>t.key), nW = WK.weeks.length;
+  const wlabel = w=> w==='10B' ? '10B' : w==='13B' ? '13B' : w;
+  const maxC = Math.max.apply(null, keys.map(k=>WK.cum[k][nW-1]));
+  const CW = 360, CH = 250, px = i=> 8 + (CW-112) * i/(nW-1), py = v=> CH - 8 - (CH-30) * v/maxC;
+  const labelsY = keys.map(k=>({ k, y:py(WK.cum[k][nW-1]) })).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<labelsY.length;i++){ if(labelsY[i].y - labelsY[i-1].y < 17) labelsY[i].y = labelsY[i-1].y + 17; }
+  const ly = {}; labelsY.forEach(o=>{ ly[o.k] = o.y; });
+  let grid = ''; [0,.25,.5,.75,1].forEach(f=>{ const y = py(maxC*f); grid += `<line x1="8" x2="${CW-8}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.09)"/><text x="0" y="${y-3}" fill="#8f8672" font-size="9">${Math.round(maxC*f)}</text>`; });
+  let xl = ''; WK.weeks.forEach((w,i)=>{ if(i===0 || w==='5' || w==='10' || i===nW-1) xl += `<text x="${px(i)}" y="${CH+10}" fill="#8f8672" font-size="9" text-anchor="middle">${i===0?'Wk 1':i===nW-1?'Finale':'Wk '+w}</text>`; });
+  const lines = keys.map(k=>{ const d = WK.cum[k].map((v,i)=> (i?'L':'M') + px(i).toFixed(1) + ' ' + py(v).toFixed(1)).join(' '); return `<path class="ln" pathLength="1" d="${d}" stroke="${TEAM[k].c}"/>`; }).join('');
+  const ends = keys.map(k=>`<text x="${px(nW-1)+9}" y="${ly[k]+4}" fill="${TEAM[k].c}" font-size="12" font-weight="800">${TEAM[k].n} ${WK.cum[k][nW-1]}</text>`).join('');
+  // lead tracking
+  const leaders = []; for(let i=0;i<nW;i++){ const mxv = Math.max.apply(null, keys.map(k=>WK.cum[k][i])); leaders.push(keys.filter(k=>WK.cum[k][i]===mxv)); }
+  const led = {}; keys.forEach(k=>{ led[k] = leaders.filter(l=>l.includes(k)).length; });
+  let changes = 0; for(let i=1;i<nW;i++){ if(leaders[i].length===1 && leaders[i-1].length===1 && leaders[i][0]!==leaders[i-1][0]) changes++; else if(leaders[i].length===1 && leaders[i-1].length>1 && !leaders[i-1].includes(leaders[i][0])) changes++; }
+  const winnerKey = order[0].key;
+  let worstGap = 0, worstWk = 0; for(let i=0;i<nW;i++){ const mxv = Math.max.apply(null, keys.map(k=>WK.cum[k][i])); const gap = mxv - WK.cum[winnerKey][i]; if(gap > worstGap){ worstGap = gap; worstWk = i; } }
+  const raceSlide = { dur:7200, bg:bg('stand'), html:`
+    <div class="kick r" style="--i:0">📈 The race</div>
+    <div class="big h2 r" style="--i:1">Total points, week by week</div>
+    <svg class="chart r" style="--i:2" viewBox="-8 -4 ${CW+16} ${CH+24}" role="img" aria-label="Line chart of each team's running point total across the season">${grid}${xl}${lines}${ends}</svg>
+    <p class="small r" style="--i:3">${TEAM[winnerKey].n} ${worstGap>0 ? 'trailed the leader by '+worstGap+' points after '+(WK.weeks[worstWk]==='13B'?'the finale':'Week '+wlabel(WK.weeks[worstWk]))+' and still won it.' : 'led the whole way.'}</p>` };
+  // biggest week per team
+  const bestWeeks = keys.map(k=>{ const arr = WK.week[k]; let bi = 0; arr.forEach((v,i)=>{ if(v>arr[bi]) bi = i; }); return { k, v:arr[bi], w:WK.weeks[bi], bi, arr }; }).sort((a,b)=>b.v-a.v);
+  const maxWk = Math.max.apply(null, keys.map(k=>Math.max.apply(null, WK.week[k])));
+  const bestSlide = { dur:6600, bg:bg('top'), html:`
+    <div class="kick r" style="--i:0">💥 Biggest week</div>
+    <div class="big h2 r" style="--i:1">Each team's best week</div>
+    <div class="rows">${bestWeeks.map((b,i)=>`<div class="r" style="--i:${i+2}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="nm" style="color:${TEAM[b.k].c}">${TEAM[b.k].n}<span class="dim" style="font-weight:500;font-size:.8rem">${b.w==='13B'?'the finale':'Week '+wlabel(b.w)}</span></span><span class="val">${cnt(b.v)}</span></div><div class="mini" style="--c:${TEAM[b.k].c}">${b.arr.map((v,j)=>`<i class="${j===b.bi?'pk':''}" style="--k:${j};--i:${i};--bh:${Math.max(2,Math.round(34*Math.max(v,0)/maxWk))}px"></i>`).join('')}</div></div>`).join('')}</div>
+    <p class="small r" style="--i:7">Each little bar is one week's points (steals included). The bright bar is that team's best.</p>` };
+  // weeks led
+  const ledRows = keys.slice().sort((a,b)=>led[b]-led[a]);
+  const maxLed = Math.max.apply(null, keys.map(k=>led[k]));
+  const ledSlide = { dur:6200, bg:bg('mvp'), html:`
+    <div class="kick r" style="--i:0">👑 Time in the lead</div>
+    <div class="big h2 r" style="--i:1">Who held first place</div>
+    <div class="rows">${ledRows.map((k,i)=>`<div class="row r" style="--i:${i+2}"><div class="av" style="background:${TEAM[k].c}">${TEAM[k].n[0]}</div><div><div class="nm">${TEAM[k].n}</div><div class="track"><div class="bar" style="--w:${led[k]?Math.max(6,Math.round(100*led[k]/maxLed)):0}%;--i:${i+2};background:${TEAM[k].c}"></div></div></div><div class="val">${cnt(led[k])}<span class="dim" style="font-size:.9rem"> / ${nW}</span></div></div>`).join('')}</div>
+    <p class="small r" style="--i:7">Weeks with the top running total (a tie counts for each tied team). First place changed hands ${changes} time${changes===1?'':'s'} over the season.</p>` };
   // standings
   const maxT = order[0].total;
   const cols = [order[1], order[0], order[2], order[3]].filter(Boolean);
@@ -382,7 +442,7 @@ function buildDeck(raw){
   const out = [];
   BASE_SLIDES.forEach(sl=>{
     if(sl.key==='steal'){ out.push(topSlide, mvpSlide, bustSlide, stealDraftSlide, stealSlide); }
-    else if(sl.key==='standings'){ out.push(standSlide); }
+    else if(sl.key==='standings'){ out.push(raceSlide, bestSlide, ledSlide, standSlide); }
     else out.push(sl);
   });
   return out;
@@ -405,11 +465,14 @@ const $ = (s,r)=> (r||document).querySelector(s);
 const slidesEl = $('#slides'), prog = $('#prog'), bg = $('#bg'), hint = $('#hint');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let idx = -1, started = false, busy = false;
+const QS = new URLSearchParams(location.search);
+const AUTO = QS.has('auto'), REC = QS.has('rec'); if(REC){ document.body.classList.add('rec'); const st0 = document.querySelector('style'); st0.textContent = st0.textContent.replace(/(\d*\.?\d+)vw/g, (m,a)=> (a*4.7)+'px'); }
+const vwFix = h => REC ? h.replace(/(\d*\.?\d+)vw/g, (m,a)=> (a*4.7)+'px') : h;
 let SLIDES = BASE_SLIDES.slice(), slideEls = [], progEls = [];
 function mount(){
   slidesEl.innerHTML = ''; prog.innerHTML = '';
   SLIDES.forEach((sl,i)=>{
-    const d = document.createElement('section'); d.className = 'slide'; d.innerHTML = sl.html; d.setAttribute('aria-label','Slide '+(i+1)+' of '+SLIDES.length);
+    const d = document.createElement('section'); d.className = 'slide'; d.innerHTML = vwFix(sl.html); d.setAttribute('aria-label','Slide '+(i+1)+' of '+SLIDES.length);
     slidesEl.appendChild(d);
     const p = document.createElement('i'); p.innerHTML = '<b></b>'; prog.appendChild(p);
   });
@@ -445,11 +508,15 @@ function go(n){
   progEls.forEach((p,i)=> p.classList.toggle('done', i <= n));
   hint.textContent = SLIDES[n].hint || (SLIDES[n].last ? '' : 'TAP TO CONTINUE');
   runCounts(cur);
+  window.__marks.push(Date.now());
+  if(AUTO){ clearTimeout(autoT); if(n < SLIDES.length-1) autoT = setTimeout(()=>go(n+1), SLIDES[n].dur || 5600); }
   Music.slide(n, forward, SLIDES.length);
   Fx.burst((n === SLIDES.length-1 || SLIDES[n].key === 'standings') ? 'confetti' : 'embers');
   const rp = $('#replay'); if(rp) rp.onclick = (e)=>{ e.stopPropagation(); go(0); };
   const cp = $('#copy'); if(cp) cp.onclick = (e)=>{ e.stopPropagation(); copyRecap(); };
 }
+window.__marks = [];
+let autoT = null;
 let booting = false;
 function next(){
   if(!started){
@@ -497,7 +564,7 @@ $('#mute').addEventListener('click', e=>{ e.stopPropagation(); Music.toggle(); }
 /* ---------- BACKGROUND FX (embers + confetti) ---------- */
 const Fx = (()=>{
   const cv = $('#fx'), cx = cv.getContext('2d'); let W = 0, H = 0, parts = [], dpr = Math.min(2, window.devicePixelRatio || 1);
-  function size(){ const r = story.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; cx.setTransform(dpr,0,0,dpr,0,0); }
+  function size(){ W = story.offsetWidth; H = story.offsetHeight; cv.width = W*dpr; cv.height = H*dpr; cx.setTransform(dpr,0,0,dpr,0,0); }
   window.addEventListener('resize', size); size();
   function ember(burst){ return { x: Math.random()*W, y: burst ? H*(.5+Math.random()*.5) : H+10, vx:(Math.random()-.5)*.4, vy:-(0.4+Math.random()*1.1), r:1+Math.random()*2.4, life:0, max:200+Math.random()*220, hue:20+Math.random()*28, type:'e' }; }
   function conf(){ return { x: Math.random()*W, y:-10-Math.random()*H*.4, vx:(Math.random()-.5)*1.4, vy:1.4+Math.random()*2.2, r:4+Math.random()*5, rot:Math.random()*6, vr:(Math.random()-.5)*.3, life:0, max:320, c:['#ffd27a','#ff7a33','#a07bff','#4dd0a5','#f0c93f','#ff6b86'][Math.floor(Math.random()*6)], type:'c' }; }
